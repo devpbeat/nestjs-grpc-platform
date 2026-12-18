@@ -9,7 +9,7 @@ export KIND_CLUSTER_NAME SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello demo-failures data test test-cluster test-hello test-postgres test-data require-%
+.PHONY: help up down postgres hello jobs demo-failures data test test-cluster test-hello test-postgres test-jobs test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' Makefile
@@ -31,6 +31,10 @@ postgres: require-kubectl ## Install the Postgres operator and create a database
 hello: require-docker require-kind require-kubectl ## Build and deploy the hello service to dev (run make postgres first)
 	@./scripts/deploy-hello.sh
 
+jobs: require-kubectl ## Run the one-off Job and install the nightly CronJob
+	@$(KUBECTL) -n dev apply -f services/hello/jobs
+	@$(KUBECTL) -n dev wait --for=condition=Complete job/add-visits-index --timeout=120s
+
 demo-failures: require-kubectl ## Show failing probes and an out-of-memory kill
 	@./scripts/demo-failures.sh
 
@@ -49,6 +53,9 @@ test-hello: require-kubectl ## Call the deployed hello service
 
 test-postgres: require-kubectl ## Check that data survives deleting the Postgres Pod
 	@./tests/postgres_test.sh
+
+test-jobs: require-kubectl ## Check Job retries, cleanup and the CronJob schedule
+	@./tests/jobs_test.sh
 
 test-data: ## Check that synthetic data is repeatable
 	@./tests/data_test.sh

@@ -1,0 +1,44 @@
+# One-off work: adds the index that the cleanup CronJob needs.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: add-visits-index
+spec:
+  # Retry a failed Pod up to 3 times, and stop the whole Job after 2 minutes.
+  backoffLimit: 3
+  activeDeadlineSeconds: 120
+  # Delete the finished Job and its Pods after 10 minutes.
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 26
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: psql
+          image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:aa612272d7842711011a266d763111ff0ada3a61b7c040d1e6905654fdd5b0f5
+          command: [sh, -c]
+          # IF NOT EXISTS makes a retry safe.
+          args:
+            - psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE INDEX IF NOT EXISTS visits_visited_at ON visits (visited_at)"
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-app
+                  key: uri
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

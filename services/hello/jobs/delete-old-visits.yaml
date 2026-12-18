@@ -1,0 +1,51 @@
+# Scheduled work: deletes visits older than 30 days, every night.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: delete-old-visits
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Etc/UTC
+  # Skip a run while the previous one is still going.
+  concurrencyPolicy: Forbid
+  # If a run is missed, start it up to 1 hour late. After that, wait for the next one.
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: psql
+              image: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:aa612272d7842711011a266d763111ff0ada3a61b7c040d1e6905654fdd5b0f5
+              command: [sh, -c]
+              args:
+                - psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "DELETE FROM visits WHERE visited_at < now() - interval '30 days'"
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-app
+                      key: uri
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]

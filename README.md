@@ -18,6 +18,7 @@ cp .env.example .env
 make up      # create the cluster with the dev and preview namespaces
 make postgres  # install the Postgres operator and create a database
 make hello   # build and deploy the hello service
+make jobs    # run a one-off Job and install a nightly CronJob
 make data    # generate about 200 synthetic patients (needs Java 17 or newer)
 make help    # list every command
 make down    # delete the cluster
@@ -62,7 +63,7 @@ person to decide.
 - [x] [#4](https://github.com/devpbeat/nestjs-grpc-platform/issues/4) Hello service: Deployment, Service, ConfigMap, Secret
 - [x] [#5](https://github.com/devpbeat/nestjs-grpc-platform/issues/5) Probes, requests and limits
 - [x] [#6](https://github.com/devpbeat/nestjs-grpc-platform/issues/6) CloudNativePG Postgres cluster
-- [ ] [#7](https://github.com/devpbeat/nestjs-grpc-platform/issues/7) Job and CronJob examples
+- [x] [#7](https://github.com/devpbeat/nestjs-grpc-platform/issues/7) Job and CronJob examples
 - [ ] [#8](https://github.com/devpbeat/nestjs-grpc-platform/issues/8) Kustomize overlays for dev and preview
 
 ### M2: Temporal
