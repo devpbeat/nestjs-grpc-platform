@@ -1,0 +1,16 @@
+import { Client, Connection } from '@temporalio/client';
+import { createIntakeApp } from './app.js';
+
+const url = process.env.INTAKE_URL ?? '0.0.0.0:50051';
+// Lazy: the service can start before Temporal does, and answers UNAVAILABLE until it is reachable.
+const connection = Connection.lazy({ address: process.env.TEMPORAL_ADDRESS ?? 'localhost:7233' });
+const temporal = new Client({
+  connection,
+  namespace: process.env.TEMPORAL_NAMESPACE ?? 'default',
+});
+
+const app = await createIntakeApp({ url, temporal });
+// On SIGTERM, finish open requests before closing.
+app.enableShutdownHooks();
+await app.listen();
+console.log(`intake listening on ${url}`);
