@@ -35,6 +35,7 @@ To rename or remove something, follow [expand and contract](expand-contract.md).
 | Merged files are unchanged | Databases that differ because an old file was edited |
 | Files match `atlas.sum` | Accidental edits, and two branches adding migrations at the same time |
 | SQL runs on an empty Postgres | Mistakes in the SQL |
+| No `IF EXISTS` or `IF NOT EXISTS` | Migrations that succeed without doing anything, see [ADR 0003](../adr/0003-atlas-for-schema-changes.md) |
 | Lint | Dropping or renaming a column or table, or adding a required column without a default |
 
 Atlas replays all migrations on a temporary Postgres to see what each new one does. It understands
