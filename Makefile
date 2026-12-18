@@ -4,7 +4,9 @@
 KIND_CLUSTER_NAME ?= paved-road
 SYNTHEA_POPULATION ?= 200
 SYNTHEA_SEED ?= 42
-export KIND_CLUSTER_NAME SYNTHEA_POPULATION SYNTHEA_SEED
+# Where postgres, hello and test-hello act: dev or preview.
+ENVIRONMENT ?= dev
+export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
@@ -25,10 +27,10 @@ up: require-docker require-kind require-kubectl ## Create the local cluster and 
 down: require-kind ## Delete the local cluster and everything in it
 	@kind delete cluster --name "$(KIND_CLUSTER_NAME)"
 
-postgres: require-kubectl ## Install the Postgres operator and create a database in dev
+postgres: require-kubectl ## Install the Postgres operator and create a database
 	@./scripts/deploy-postgres.sh
 
-hello: require-docker require-kind require-kubectl ## Build and deploy the hello service to dev (run make postgres first)
+hello: require-docker require-kind require-kubectl ## Build and deploy the hello service (run make postgres first)
 	@./scripts/deploy-hello.sh
 
 jobs: require-kubectl ## Run the one-off Job and install the nightly CronJob
@@ -41,7 +43,7 @@ demo-failures: require-kubectl ## Show failing probes and an out-of-memory kill
 data: ## Generate synthetic patients in data/output
 	@./data/generate.sh
 
-test: require-node ## Run repository checks and unit tests
+test: require-node require-kubectl ## Run repository checks and unit tests
 	@./tests/repo_test.sh
 	@cd services/hello && npm ci --silent && npm test
 

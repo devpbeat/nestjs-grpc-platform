@@ -17,7 +17,11 @@ cleanup() {
 deploy_copy() {
   local name="hello-$1" operation="$2"
   local label="app.kubernetes.io~1name"
-  kubectl patch --local -f services/hello/k8s/deployment.yaml --type=json -o yaml -p "[
+  "${kubectl[@]}" get deployment hello -o yaml | kubectl patch --local -f - --type=json -o yaml -p "[
+    {\"op\":\"remove\",\"path\":\"/metadata/annotations\"},
+    {\"op\":\"remove\",\"path\":\"/metadata/resourceVersion\"},
+    {\"op\":\"remove\",\"path\":\"/metadata/uid\"},
+    {\"op\":\"remove\",\"path\":\"/status\"},
     {\"op\":\"replace\",\"path\":\"/metadata/name\",\"value\":\"$name\"},
     {\"op\":\"add\",\"path\":\"/metadata/labels/paved-road~1demo\",\"value\":\"failure\"},
     {\"op\":\"replace\",\"path\":\"/spec/replicas\",\"value\":1},

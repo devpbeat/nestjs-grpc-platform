@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+# The generated name ends in a hash of the content, so a config change also rolls out new Pods.
+configMapGenerator:
+  - name: hello
+    literals:
+      - GREETING=Hello from paved-road
