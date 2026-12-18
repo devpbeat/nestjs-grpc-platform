@@ -1,0 +1,33 @@
+image:
+  repository: paved-road/referral-worker
+replicas: 1
+# The worker connects out to Temporal. Its port only serves the readiness probe.
+service:
+  enabled: false
+probes:
+  readinessPath: /
+  livenessPath: ""
+# The worker handles its own shutdown: it needs up to 20 seconds to finish running activities.
+drainSeconds: 0
+config:
+  TEMPORAL_ADDRESS: temporal-frontend.temporal:7233
+env:
+  - name: PGUSER
+    valueFrom:
+      secretKeyRef:
+        name: postgres-app
+        key: username
+  - name: PGPASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: postgres-app
+        key: password
+  # The Secret's own URI points at the hello service's database.
+  - name: DATABASE_URL
+    value: postgresql://$(PGUSER):$(PGPASSWORD)@postgres-rw:5432/pipeline
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi

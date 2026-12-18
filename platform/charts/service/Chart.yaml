@@ -1,0 +1,5 @@
+apiVersion: v2
+name: service
+description: Deploys one paved-road service with safe defaults
+type: application
+version: 0.1.0

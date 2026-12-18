@@ -1,0 +1,17 @@
+image:
+  repository: paved-road/router
+port:
+  name: grpc
+  number: 50052
+service:
+  port: 50052
+  # A normal Service balances connections, and gRPC sends all calls over one connection.
+  headless: true
+probes:
+  type: grpc
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    memory: 64Mi

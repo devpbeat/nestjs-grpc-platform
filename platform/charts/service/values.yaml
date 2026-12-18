@@ -1,0 +1,51 @@
+# Defaults for every service. A service overrides them in its own deploy/values.yaml.
+# The release name becomes the name of every object.
+
+image:
+  # Both are required. Deploy scripts set the tag from the content of the image.
+  repository: ""
+  tag: ""
+  # Never: local images are loaded into the kind node, not pulled from a registry.
+  pullPolicy: Never
+
+replicas: 2
+
+# The port the container listens on. `name` is "http" or "grpc".
+port:
+  name: http
+  number: 8080
+
+service:
+  # Set to false for programs that receive no traffic, such as the Temporal worker.
+  enabled: true
+  port: 80
+  # Headless: DNS returns every Pod, so gRPC clients can balance their calls.
+  headless: false
+
+# "http" calls the paths below. "grpc" calls the standard gRPC health service.
+probes:
+  type: http
+  readinessPath: /health/ready
+  # Leave empty for no liveness probe.
+  livenessPath: /health/live
+
+# Plain settings. They go into a ConfigMap, and a change rolls out new Pods.
+config: {}
+
+# Name of an existing Secret whose keys become environment variables.
+secretName: ""
+
+# Extra environment variables in Kubernetes format, for example with valueFrom.
+env: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  # No CPU limit: it would throttle the service even when the node is idle.
+  limits:
+    memory: 128Mi
+
+# Keeps serving for this long while the Pod is removed from the Service.
+drainSeconds: 5
+terminationGracePeriodSeconds: 30

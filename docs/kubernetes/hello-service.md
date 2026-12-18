@@ -24,11 +24,17 @@ curl http://localhost:8080
 |---|---|---|
 | Deployment | Keeps two Pods running and replaces them during an update | `deployment.yaml` |
 | Service | Gives those Pods one stable name and address | `service.yaml` |
-| ConfigMap | Holds the greeting | `base/kustomization.yaml` |
+| ConfigMap | Holds the greeting | `configmap.yaml` |
 | Secret | Holds the API token | Created by `make hello`, never committed |
 
-The files are in `services/hello/k8s/base/`. Each environment adds its own settings on top: see
-[environments](environments.md).
+The files are templates in `platform/charts/service/templates/`, shared by every service. The hello
+service only sets its own values in `services/hello/deploy/`. To see the final objects:
+
+```bash
+helm template hello platform/charts/service -f services/hello/deploy/values.yaml --set image.tag=test
+```
+
+See [environments](environments.md) for how `dev` and `preview` differ.
 
 ## How labels connect them
 
@@ -60,6 +66,6 @@ See [health and resources](health-and-resources.md) for what happens when a Pod 
 
 - **A Secret is encoded, not encrypted.** Base64 hides nothing. Access is controlled by RBAC, and
   encryption at rest has to be enabled on the cluster.
-- **Environment variables are read once.** Editing a ConfigMap does not change running Pods. Kustomize
-  gives the ConfigMap a new name when its content changes, which makes the Deployment replace them.
+- **Environment variables are read once.** Editing a ConfigMap does not change running Pods. The chart
+  puts a checksum of the config on the Pods, so a change replaces them.
 - **The token stays in the cluster.** `make hello` generates it the first time. `make down` deletes it.

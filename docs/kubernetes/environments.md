@@ -1,6 +1,6 @@
-# Environments with Kustomize
+# Environments
 
-`dev` and `preview` deploy the same base. Each overlay holds only what is different.
+`dev` and `preview` deploy the same thing. Only the differences are written down for each one.
 
 ## Quick path
 
@@ -10,36 +10,41 @@ make hello ENVIRONMENT=preview
 make test-hello ENVIRONMENT=preview
 ```
 
-See exactly what would be applied, without a cluster:
+See what would be applied, without a cluster:
 
 ```bash
-kubectl kustomize services/hello/k8s/overlays/preview
+helm template hello platform/charts/service --set image.tag=test \
+  -f services/hello/deploy/values.yaml -f services/hello/deploy/values-preview.yaml
+kubectl kustomize db/pipeline/k8s/overlays/preview
 ```
 
 ## What differs
 
-| Setting | Base | `dev` | `preview` |
-|---|---|---|---|
-| Namespace | None | `dev` | `preview` |
-| Replicas | 2 | Same as base | 1 |
-| Greeting | Hello from paved-road | Same as base | Hello from a preview |
-
-## Why the ConfigMap name has a hash
-
-Kustomize names it `hello-<hash of the content>` and updates the Deployment to match. A config change
-therefore changes the Pod template, so Kubernetes rolls out new Pods. Old ConfigMaps stay in the
-cluster, which lets a rollback find the config it needs. They have to be cleaned up separately.
+| What | `dev` | `preview` |
+|---|---|---|
+| Namespace | `dev` | `preview` |
+| Replicas of hello, intake and router | 2 | 1 |
+| Temporal namespace | `referrals-dev` | `referrals-preview` |
+| Hello greeting | Hello from paved-road | Hello from a preview |
 
 ## Helm or Kustomize
 
 | | Kustomize | Helm |
 |---|---|---|
 | How it works | Patches plain YAML | Fills in templates with values |
-| Best for | A few variants of something you own | Packaging something others install with their own settings |
+| Best for | A few variants of one thing you own | The same thing many times, or software others install |
+| Checks the settings | No | Yes, with a schema |
 | Versioned releases and rollback | No, rely on Git | Yes |
-| Main cost | Patches get hard to follow as variants grow | Templates are harder to read and check than YAML |
+| Main cost | Patches get hard to follow as variants grow | Templates are harder to read than YAML |
 | Install | Built into `kubectl` | Separate tool |
 
-**In this repository:** Kustomize handles the hello service, where two environments differ by three
-settings. Helm installs third-party software such as Temporal. Issue 23 will add a shared chart for
-our services, because at that point many teams need the same template with different values.
+This repository uses both:
+
+- **Helm** for services, through the [shared chart](../platform/service-chart.md), and for software
+  such as Temporal.
+- **Kustomize** for the database migrations. There is one of them, and the environments differ in a
+  single field.
+
+The services started on Kustomize too. With four of them, the same 60 lines of security settings and
+probes existed four times, and a fix had to be made four times. That was the moment to move to a
+chart.

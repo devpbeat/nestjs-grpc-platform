@@ -30,7 +30,7 @@ down: require-kind ## Delete the local cluster and everything in it
 postgres: require-kubectl require-helm ## Install the database operators and create a database
 	@./scripts/deploy-postgres.sh
 
-hello: require-docker require-kind require-kubectl ## Build and deploy the hello service (run make postgres first)
+hello: require-docker require-kind require-kubectl require-helm ## Build and deploy the hello service (run make postgres first)
 	@./scripts/deploy-hello.sh
 
 jobs: require-kubectl ## Run the one-off Job and install the nightly CronJob
@@ -44,14 +44,15 @@ temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:823
 	@echo "Temporal Web UI: http://localhost:8233 (press Ctrl+C to stop)"
 	@$(KUBECTL) -n temporal port-forward service/temporal-web 8233:8080 >/dev/null
 
-worker: require-docker require-kind require-kubectl ## Build and deploy the Temporal worker (run make postgres and temporal first)
-	@./scripts/deploy-worker.sh
+worker: require-docker require-kind require-kubectl require-helm ## Build and deploy the Temporal worker (run make postgres and temporal first)
+	@./scripts/migrate.sh
+	@./scripts/deploy-service.sh referral-worker workflows
 
-router: require-docker require-kind require-kubectl ## Build and deploy the Go service that picks a navigator team
-	@./scripts/deploy-router.sh
+router: require-docker require-kind require-kubectl require-helm ## Build and deploy the Go service that picks a navigator team
+	@./scripts/deploy-service.sh router services/router-go
 
-intake: require-docker require-kind require-kubectl ## Build and deploy the gRPC intake service (run make temporal first)
-	@./scripts/deploy-intake.sh
+intake: require-docker require-kind require-kubectl require-helm ## Build and deploy the gRPC intake service (run make temporal first)
+	@./scripts/deploy-service.sh intake services/intake-nest --build-context proto=proto
 
 referral: require-kubectl ## Send one synthetic report through the pipeline
 	@$(KUBECTL) -n $(ENVIRONMENT) exec deployment/referral-worker -- node dist/submit.js
@@ -82,8 +83,9 @@ migrations: require-docker ## Check the database migrations and look for unsafe 
 migrate: require-kubectl ## Apply the pipeline migrations
 	@./scripts/migrate.sh
 
-test: require-node require-kubectl require-go ## Run repository checks and unit tests
+test: require-node require-kubectl require-go require-helm ## Run repository checks and unit tests
 	@./tests/repo_test.sh
+	@./tests/charts_test.sh
 	@cd services/hello && npm ci --silent && npm test
 	@cd workflows && npm ci --silent && npm test
 	@cd services/router-go && go vet ./... && go test ./...
