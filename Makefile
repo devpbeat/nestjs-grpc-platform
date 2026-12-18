@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake referral review demo-retry demo-failures data contracts generate test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-intake test-contracts test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake referral review demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-intake test-contracts test-migrations test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
@@ -76,6 +76,12 @@ generate: require-buf require-npm require-go ## Regenerate code from the Protobu
 	@buf generate proto --template proto/buf.gen.yaml
 	@buf generate proto --template proto/buf.gen.go.yaml --path proto/referrals/router
 
+migrations: require-docker ## Check the database migrations and look for unsafe changes
+	@./scripts/check-migrations.sh
+
+migrate: require-kubectl ## Apply the pipeline migrations
+	@./scripts/migrate.sh
+
 test: require-node require-kubectl require-go ## Run repository checks and unit tests
 	@./tests/repo_test.sh
 	@cd services/hello && npm ci --silent && npm test
@@ -109,6 +115,9 @@ test-intake: require-kubectl require-grpcurl ## Submit a report over gRPC and fo
 
 test-contracts: require-buf ## Check that breaking contract changes are rejected
 	@./tests/contracts_test.sh
+
+test-migrations: require-docker ## Check that unsafe migrations are rejected
+	@./tests/migrations_test.sh
 
 test-data: ## Check that synthetic data is repeatable
 	@./tests/data_test.sh

@@ -1,0 +1,10 @@
+# The pipeline's own database, next to the one used by the hello service.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: pipeline
+spec:
+  cluster:
+    name: postgres
+  name: pipeline
+  owner: app
