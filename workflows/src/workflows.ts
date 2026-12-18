@@ -91,7 +91,7 @@ export async function importReport(report: Report): Promise<ImportResult> {
   progress.step = 'reconcile';
   await reconcile(recordId);
   progress.step = 'notify';
-  await notifyNavigator(recordId);
+  await notifyNavigator(recordId, report.navigatorTeam ?? 'general');
   progress.step = 'done';
   return { status: 'imported', reportId, patientId: match.patientId, recordId };
 }

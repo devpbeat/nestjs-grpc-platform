@@ -21,6 +21,8 @@ message SubmitReportResponse {
   string workflow_id = 1;
   // True when this report was submitted before and no new import was started.
   bool already_submitted = 2;
+  // Team that follows up the referral. "general" when no specific team was found.
+  string navigator_team = 3;
 }
 
 // Report is a pathology report. All data in this project is synthetic.

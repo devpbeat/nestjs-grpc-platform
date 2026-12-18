@@ -24,6 +24,8 @@ export interface SubmitReportResponse {
   workflowId: string;
   /** True when this report was submitted before and no new import was started. */
   alreadySubmitted: boolean;
+  /** Team that follows up the referral. "general" when no specific team was found. */
+  navigatorTeam: string;
 }
 
 /** Report is a pathology report. All data in this project is synthetic. */

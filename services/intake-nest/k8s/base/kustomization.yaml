@@ -7,3 +7,4 @@ configMapGenerator:
   - name: intake
     literals:
       - TEMPORAL_ADDRESS=temporal-frontend.temporal:7233
+      - ROUTER_URL=dns:///router:50052

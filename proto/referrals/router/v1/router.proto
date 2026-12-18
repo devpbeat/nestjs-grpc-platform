@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package referrals.router.v1;
+
+option go_package = "github.com/devpbeat/nestjs-grpc-platform/services/router-go/gen/referrals/router/v1;routerv1";
+
+// RouterService decides which navigator team follows up a referral.
+service RouterService {
+  // RouteReferral returns the team for a body site. Sites without their own team go to "general".
+  rpc RouteReferral(RouteReferralRequest) returns (RouteReferralResponse);
+}
+
+// RouteReferralRequest describes the referral to route. It carries no patient details.
+message RouteReferralRequest {
+  // Body site of the primary tumour, for example "breast". Required. Case does not matter.
+  string primary_site = 1;
+}
+
+// RouteReferralResponse names the team.
+message RouteReferralResponse {
+  // Team that should contact the patient, for example "breast-care".
+  string navigator_team = 1;
+}

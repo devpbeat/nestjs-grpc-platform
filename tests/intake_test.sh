@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Submits a report over gRPC and follows it until Postgres holds the result.
-# Run `make worker` and `make intake` first.
+# Run `make worker`, `make router` and `make intake` first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/environment.sh
@@ -30,6 +30,8 @@ request="{\"report\": {\"reportId\": \"$report\", \"primarySite\": \"Breast\", \
 reply="$(submit "$request" || true)"
 [[ "$reply" == *"\"workflowId\":\"referral-$report\",\"alreadySubmitted\":false"* ]] || fail "unexpected reply: $reply"
 echo "ok   the report was accepted over gRPC"
+[[ "$reply" == *'"navigatorTeam":"breast-care"'* ]] || fail "the Go router did not choose the team: $reply"
+echo "ok   the Go router chose the navigator team"
 
 temporal workflow result --workflow-id "referral-$report" >/dev/null
 rows="$("${kubectl[@]}" exec postgres-1 -c postgres -- \
