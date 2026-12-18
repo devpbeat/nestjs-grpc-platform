@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker referral demo-retry demo-failures data test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker referral review demo-retry demo-failures data test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' Makefile
@@ -50,6 +50,9 @@ worker: require-docker require-kind require-kubectl ## Build and deploy the Temp
 referral: require-kubectl ## Send one synthetic report through the pipeline
 	@$(KUBECTL) -n $(ENVIRONMENT) exec deployment/referral-worker -- node dist/submit.js
 
+review: require-kubectl ## Settle a waiting match: make review REPORT=id DECISION=approve|reject
+	@./scripts/review.sh "$(REPORT)" "$(DECISION)"
+
 demo-retry: require-kubectl ## Fail a step, kill the worker and watch the workflow recover
 	@./scripts/demo-retry.sh
 
@@ -81,6 +84,9 @@ test-temporal: require-kubectl ## Check the Temporal installation
 
 test-worker: require-kubectl ## Run a report through the deployed worker
 	@./tests/worker_test.sh
+
+test-review: require-kubectl ## Approve and reject uncertain matches on the cluster
+	@./tests/review_test.sh
 
 test-data: ## Check that synthetic data is repeatable
 	@./tests/data_test.sh

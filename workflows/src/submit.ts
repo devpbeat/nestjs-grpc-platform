@@ -19,7 +19,8 @@ async function main(): Promise<void> {
       args: [report],
       taskQueue: TASK_QUEUE,
       workflowId: workflowIdFor(report.reportId),
-      workflowIdReusePolicy: 'REJECT_DUPLICATE',
+      // A finished report cannot run again. One that failed can be sent again.
+      workflowIdReusePolicy: 'ALLOW_DUPLICATE_FAILED_ONLY',
     });
     console.log(JSON.stringify(result));
   } finally {

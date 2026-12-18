@@ -19,10 +19,29 @@ export interface PatientMatch {
   patientId: string;
   /** From 0 (no match) to 1 (certain). */
   confidence: number;
+  /** True when a person has to confirm the match. */
+  needsReview: boolean;
 }
 
-export interface ImportResult {
-  reportId: string;
-  patientId: string;
-  recordId: string;
+export type ImportResult =
+  | { status: 'imported'; reportId: string; patientId: string; recordId: string }
+  | { status: 'rejected'; reportId: string };
+
+export interface Review {
+  decision: 'approve' | 'reject';
+  reviewer: string;
+}
+
+export interface Progress {
+  step:
+    | 'upload'
+    | 'map'
+    | 'validate'
+    | 'match'
+    | 'review'
+    | 'commit'
+    | 'reconcile'
+    | 'notify'
+    | 'done';
+  review: 'not-needed' | 'waiting' | 'approved' | 'rejected' | 'expired';
 }

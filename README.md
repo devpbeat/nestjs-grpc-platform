@@ -40,7 +40,7 @@ upload → map → validate → match patient → commit → reconcile → notif
 ```
 
 Failed steps are retried without losing progress, even if the worker is deleted halfway. Uncertain
-patient matches will wait for a person to decide.
+patient matches [wait for a person](docs/temporal/human-review.md) to decide.
 
 ![Temporal Web UI showing a failing step being retried until the workflow completes](docs/temporal/retry.gif)
 
@@ -83,7 +83,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 - [x] [#10](https://github.com/devpbeat/nestjs-grpc-platform/issues/10) TypeScript worker with the import workflow
 - [x] [#11](https://github.com/devpbeat/nestjs-grpc-platform/issues/11) Per-activity retries and failure injection
 - [x] [#12](https://github.com/devpbeat/nestjs-grpc-platform/issues/12) Idempotent commit activity
-- [ ] [#13](https://github.com/devpbeat/nestjs-grpc-platform/issues/13) Human review signal, timeout and state query
+- [x] [#13](https://github.com/devpbeat/nestjs-grpc-platform/issues/13) Human review signal, timeout and state query
 - [ ] [#14](https://github.com/devpbeat/nestjs-grpc-platform/issues/14) ADR: Temporal over a Celery-style task chain
 
 ### M3: Contracts

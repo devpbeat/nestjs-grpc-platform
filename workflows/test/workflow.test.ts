@@ -1,13 +1,13 @@
 import path from 'node:path';
 import { TestWorkflowEnvironment } from '@temporalio/testing';
 import { Worker } from '@temporalio/worker';
-import { ApplicationFailure, WorkflowFailedError } from '@temporalio/client';
+import { ApplicationFailure, WorkflowFailedError, type WorkflowHandle } from '@temporalio/client';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { createActivities, type Activities } from '../src/activities';
 import type { Referral } from '../src/referral-store';
 import { TASK_QUEUE, type Report } from '../src/types';
 import { workflowIdFor } from '../src/workflow-id';
-import { importReport } from '../src/workflows';
+import { importReport, progressQuery, reviewSignal } from '../src/workflows';
 
 let env: TestWorkflowEnvironment;
 
@@ -49,8 +49,13 @@ function recordCalls(calls: string[], overrides: Partial<Activities>): Activitie
   return Object.fromEntries(wrapped) as Activities;
 }
 
-/** Runs one report with real retries. Waiting time between attempts is skipped. */
-async function run(input: Report, calls: string[], overrides: Partial<Activities> = {}) {
+/** Starts one report with real retries. Waiting time is skipped once the test awaits the result. */
+async function run(
+  input: Report,
+  calls: string[],
+  overrides: Partial<Activities> = {},
+  interact: (handle: WorkflowHandle<typeof importReport>) => Promise<void> = async () => {},
+) {
   const worker = await Worker.create({
     connection: env.nativeConnection,
     taskQueue: TASK_QUEUE,
@@ -58,13 +63,15 @@ async function run(input: Report, calls: string[], overrides: Partial<Activities
     activities: recordCalls(calls, overrides),
   });
 
-  return worker.runUntil(
-    env.client.workflow.execute(importReport, {
+  return worker.runUntil(async () => {
+    const handle = await env.client.workflow.start(importReport, {
       args: [input],
       taskQueue: TASK_QUEUE,
       workflowId: workflowIdFor(input.reportId),
-    }),
-  );
+    });
+    await interact(handle);
+    return handle.result();
+  });
 }
 
 test('runs every step in order and returns the stored record', async () => {
@@ -81,6 +88,7 @@ test('runs every step in order and returns the stored record', async () => {
     'notifyNavigator',
   ]);
   expect(result).toEqual({
+    status: 'imported',
     reportId: 'R-1',
     patientId: expect.stringMatching(/^patient-/),
     recordId: 'record-R-1',
@@ -92,7 +100,7 @@ test('retries a failing match without repeating finished steps', async () => {
   const calls: string[] = [];
   const result = await run({ ...report, reportId: 'R-2' }, calls);
 
-  expect(result.recordId).toBe('record-R-2');
+  expect(result).toMatchObject({ recordId: 'record-R-2' });
   expect(calls).toEqual([
     'upload',
     'map',
@@ -120,7 +128,7 @@ test('commits once when the write succeeds but its response is lost', async () =
   });
 
   expect(attempts).toBe(2);
-  expect(result.recordId).toBe('record-R-4');
+  expect(result).toMatchObject({ recordId: 'record-R-4' });
   expect([...saved.keys()].filter((id) => id === 'R-4')).toHaveLength(1);
   expect(calls.filter((name) => name === 'matchPatient')).toHaveLength(1);
 }, 60_000);
@@ -133,6 +141,75 @@ test('does not retry a validation error', async () => {
   expect(error.cause.cause).toBeInstanceOf(ApplicationFailure);
   expect(error.cause.cause).toMatchObject({ type: 'ValidationError', nonRetryable: true });
   expect(calls).toEqual(['upload', 'map', 'validate']);
+}, 60_000);
+
+/** Without a birth date the match is uncertain. */
+const uncertain = (reportId: string): Report => ({
+  ...report,
+  reportId,
+  patient: { ...report.patient, birthDate: '' },
+});
+
+async function waitForReview(handle: WorkflowHandle<typeof importReport>): Promise<void> {
+  await vi.waitFor(
+    async () =>
+      expect(await handle.query(progressQuery)).toEqual({ step: 'review', review: 'waiting' }),
+    { timeout: 10_000 },
+  );
+}
+
+test('imports an uncertain match after a person approves it', async () => {
+  const calls: string[] = [];
+  let finished: unknown;
+  const result = await run(uncertain('R-5'), calls, {}, async (handle) => {
+    await waitForReview(handle);
+    expect(calls).not.toContain('commit');
+    await handle.signal(reviewSignal, { decision: 'approve', reviewer: 'reviewer-1' });
+    await handle.result();
+    finished = await handle.query(progressQuery);
+  });
+
+  expect(result).toMatchObject({ status: 'imported', recordId: 'record-R-5' });
+  expect(finished).toEqual({ step: 'done', review: 'approved' });
+}, 60_000);
+
+test('stores nothing when a person rejects the match', async () => {
+  const calls: string[] = [];
+  const result = await run(uncertain('R-6'), calls, {}, async (handle) => {
+    await waitForReview(handle);
+    await handle.signal(reviewSignal, { decision: 'reject', reviewer: 'reviewer-1' });
+  });
+
+  expect(result).toEqual({ status: 'rejected', reportId: 'R-6' });
+  expect(calls).toEqual(['upload', 'map', 'validate', 'matchPatient']);
+}, 60_000);
+
+test('fails when nobody reviews the match within 3 days', async () => {
+  const calls: string[] = [];
+  const error = await run(uncertain('R-7'), calls, {}, waitForReview).catch((e) => e);
+
+  expect(error).toBeInstanceOf(WorkflowFailedError);
+  expect(error.cause).toMatchObject({ type: 'ReviewTimeout' });
+  expect(calls).not.toContain('commit');
+}, 60_000);
+
+test('ignores an unknown decision and one sent before the review starts', async () => {
+  const calls: string[] = [];
+  const result = await run(uncertain('R-8'), calls, {}, async (handle) => {
+    await handle.signal(reviewSignal, { decision: 'approve', reviewer: 'too-early' });
+    await waitForReview(handle);
+    await handle.signal(reviewSignal, { decision: 'maybe', reviewer: 'reviewer-1' } as never);
+    await waitForReview(handle);
+    await handle.signal(reviewSignal, { decision: 'reject', reviewer: 'reviewer-1' });
+  });
+
+  expect(result).toMatchObject({ status: 'rejected' });
+}, 60_000);
+
+test('the review threshold can be changed', async () => {
+  vi.stubEnv('MATCH_REVIEW_THRESHOLD', '0.1');
+  const result = await run(uncertain('R-9'), []);
+  expect(result).toMatchObject({ status: 'imported' });
 }, 60_000);
 
 test('derives the workflow ID from the report ID', () => {

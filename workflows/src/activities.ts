@@ -39,7 +39,11 @@ async function matchPatient(mapped: MappedReport): Promise<PatientMatch> {
   const { familyName, givenName, birthDate } = mapped.patient;
   const key = [familyName, givenName, birthDate].join('|').toLowerCase();
   const digest = createHash('sha256').update(key).digest('hex').slice(0, 12);
-  return { patientId: `patient-${digest}`, confidence: 1 };
+  // Stub rule: without a birth date, two people with the same name look identical.
+  const confidence = birthDate ? 1 : 0.5;
+  // Decided here, not in the workflow: workflow code must not read settings that can change.
+  const threshold = Number(process.env.MATCH_REVIEW_THRESHOLD ?? 0.8);
+  return { patientId: `patient-${digest}`, confidence, needsReview: confidence < threshold };
 }
 
 /** Checks that the stored record matches what was sent. */

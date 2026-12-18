@@ -4,14 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/environment.sh
+source scripts/temporal-cli.sh
 
 failures=4
 report="retry-$(date +%s)-$$"
 workflow="referral-$report"
-temporal() {
-  kubectl --context "kind-${KIND_CLUSTER_NAME:-paved-road}" -n temporal exec deployment/temporal-admintools -- \
-    temporal "$@" --namespace "referrals-$environment"
-}
 pending_attempt() {
   temporal workflow describe --workflow-id "$workflow" --output json |
     node -e 'const d=JSON.parse(require("fs").readFileSync(0));console.log(d.pendingActivities?.[0]?.attempt??0)'
