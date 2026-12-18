@@ -33,7 +33,7 @@ for path in .env.example data/generate.sh; do
   check "not ignored $path" is_not_ignored "$path"
 done
 
-for target in help up down data test test-cluster test-data; do
+for target in help up down hello data test test-cluster test-hello test-data; do
   check "make help lists $target" help_lists "$target"
 done
 

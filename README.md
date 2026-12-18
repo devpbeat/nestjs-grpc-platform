@@ -4,17 +4,19 @@ A local-first platform that runs a synthetic oncology referral pipeline on Kuber
 a platform team can give developers a paved road: self-service commands, typed contracts, guardrails
 in CI and GitOps deployments.
 
-**Status:** early. `make up` creates a local cluster; the services are not built yet.
+**Status:** early. a local cluster runs a first [hello service](docs/kubernetes/hello-service.md); the pipeline is not
+built yet.
 
 All data is synthetic. The project runs on a laptop with free tools.
 
 ## Quick path
 
-You need Docker, [kind](https://kind.sigs.k8s.io/) and `kubectl`.
+You need Docker, [kind](https://kind.sigs.k8s.io/), `kubectl` and Node.js 24 or newer.
 
 ```bash
 cp .env.example .env
 make up      # create the cluster with the dev and preview namespaces
+make hello   # build and deploy the hello service
 make data    # generate about 200 synthetic patients (needs Java 17 or newer)
 make help    # list every command
 make down    # delete the cluster
@@ -43,6 +45,7 @@ person to decide.
 | `templates/` | Scaffolding for new services |
 | `data/` | Synthetic data scripts |
 | `docs/adr/` | Architecture Decision Records |
+| `scripts/` | Deployment helpers |
 | `tests/` | Repository checks |
 
 ## Roadmap
@@ -55,7 +58,7 @@ person to decide.
 
 ### M1: Kubernetes fundamentals
 
-- [ ] [#4](https://github.com/devpbeat/nestjs-grpc-platform/issues/4) Hello service: Deployment, Service, ConfigMap, Secret
+- [x] [#4](https://github.com/devpbeat/nestjs-grpc-platform/issues/4) Hello service: Deployment, Service, ConfigMap, Secret
 - [ ] [#5](https://github.com/devpbeat/nestjs-grpc-platform/issues/5) Probes, requests and limits
 - [ ] [#6](https://github.com/devpbeat/nestjs-grpc-platform/issues/6) CloudNativePG Postgres cluster
 - [ ] [#7](https://github.com/devpbeat/nestjs-grpc-platform/issues/7) Job and CronJob examples
