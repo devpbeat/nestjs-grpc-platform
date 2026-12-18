@@ -42,7 +42,16 @@ check "overlay preview uses 1 replica" overlay_has preview "^  replicas: 1$"
 check "overlay preview changes the greeting" overlay_has preview "GREETING: Hello from a preview"
 check "config name has a content hash" overlay_has dev "name: hello-[a-z0-9]{10}$"
 
-for target in help up down postgres hello jobs temporal temporal-ui worker router intake referral review demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-intake test-contracts test-migrations test-data; do
+migrations_are_listed() {
+  diff <(cd db/pipeline/migrations && ls -- *.sql) \
+    <(sed -n 's/^ *- \(.*\.sql\)$/\1/p' db/pipeline/migrations/kustomization.yaml | sort)
+}
+check "every migration is listed for deployment" migrations_are_listed
+for environment in dev preview; do
+  check "migrations render for $environment" kubectl kustomize "db/pipeline/k8s/overlays/$environment"
+done
+
+for target in help up down postgres hello jobs temporal temporal-ui worker router intake referral review demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-intake test-contracts test-migrations test-migrate test-data; do
   check "make help lists $target" help_lists "$target"
 done
 

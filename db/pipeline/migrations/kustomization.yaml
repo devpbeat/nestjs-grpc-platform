@@ -1,0 +1,8 @@
+# Packs the migrations into a ConfigMap. List every new file here: `make test` checks that none is missing.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: pipeline-migrations
+    files:
+      - atlas.sum
+      - 20261218000000_create_referrals.sql

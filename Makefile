@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake referral review demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-intake test-contracts test-migrations test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake referral review demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-intake test-contracts test-migrations test-migrate test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
@@ -27,7 +27,7 @@ up: require-docker require-kind require-kubectl ## Create the local cluster and 
 down: require-kind ## Delete the local cluster and everything in it
 	@kind delete cluster --name "$(KIND_CLUSTER_NAME)"
 
-postgres: require-kubectl ## Install the Postgres operator and create a database
+postgres: require-kubectl require-helm ## Install the database operators and create a database
 	@./scripts/deploy-postgres.sh
 
 hello: require-docker require-kind require-kubectl ## Build and deploy the hello service (run make postgres first)
@@ -118,6 +118,9 @@ test-contracts: require-buf ## Check that breaking contract changes are rejected
 
 test-migrations: require-docker ## Check that unsafe migrations are rejected
 	@./tests/migrations_test.sh
+
+test-migrate: require-kubectl require-docker ## Break and repair a migration on a throwaway database
+	@./tests/migrate_test.sh
 
 test-data: ## Check that synthetic data is repeatable
 	@./tests/data_test.sh
