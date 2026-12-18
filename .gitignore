@@ -12,6 +12,7 @@ CLAUDE.local.md
 
 # Generated data
 data/output/
+data/.cache/
 
 # Dependencies and build output
 node_modules/

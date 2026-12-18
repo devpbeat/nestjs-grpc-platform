@@ -25,7 +25,7 @@ for dir in proto services workflows db platform/kind platform/charts \
   check "directory $dir" test -d "$dir"
 done
 
-for path in .env .env.local data/output/patient.json node_modules/x; do
+for path in .env .env.local data/output/patient.json data/.cache/synthea.jar node_modules/x; do
   check "ignored $path" is_ignored "$path"
 done
 
@@ -33,7 +33,7 @@ for path in .env.example data/generate.sh; do
   check "not ignored $path" is_not_ignored "$path"
 done
 
-for target in help up down test test-cluster; do
+for target in help up down data test test-cluster test-data; do
   check "make help lists $target" help_lists "$target"
 done
 

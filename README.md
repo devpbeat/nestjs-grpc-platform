@@ -15,6 +15,7 @@ You need Docker, [kind](https://kind.sigs.k8s.io/) and `kubectl`.
 ```bash
 cp .env.example .env
 make up      # create the cluster with the dev and preview namespaces
+make data    # generate about 200 synthetic patients (needs Java 17 or newer)
 make help    # list every command
 make down    # delete the cluster
 ```
@@ -50,7 +51,7 @@ person to decide.
 
 - [x] [#1](https://github.com/devpbeat/nestjs-grpc-platform/issues/1) Repo skeleton, README stub and Makefile
 - [x] [#2](https://github.com/devpbeat/nestjs-grpc-platform/issues/2) kind cluster config and `make up`
-- [ ] [#3](https://github.com/devpbeat/nestjs-grpc-platform/issues/3) Synthea script for synthetic patients
+- [x] [#3](https://github.com/devpbeat/nestjs-grpc-platform/issues/3) Synthea script for synthetic patients
 
 ### M1: Kubernetes fundamentals
 
