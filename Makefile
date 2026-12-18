@@ -11,10 +11,10 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker referral review demo-retry demo-failures data test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker referral review demo-retry demo-failures data contracts test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-contracts test-data require-%
 
 help: ## Show available targets
-	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' Makefile
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
 
 up: require-docker require-kind require-kubectl ## Create the local cluster and its namespaces
 	@if kind get clusters 2>/dev/null | grep -qx "$(KIND_CLUSTER_NAME)"; then \
@@ -62,6 +62,9 @@ demo-failures: require-kubectl ## Show failing probes and an out-of-memory kill
 data: ## Generate synthetic patients in data/output
 	@./data/generate.sh
 
+contracts: require-buf ## Lint the Protobuf contracts and look for breaking changes
+	@./scripts/check-contracts.sh
+
 test: require-node require-kubectl ## Run repository checks and unit tests
 	@./tests/repo_test.sh
 	@cd services/hello && npm ci --silent && npm test
@@ -87,6 +90,9 @@ test-worker: require-kubectl ## Run a report through the deployed worker
 
 test-review: require-kubectl ## Approve and reject uncertain matches on the cluster
 	@./tests/review_test.sh
+
+test-contracts: require-buf ## Check that breaking contract changes are rejected
+	@./tests/contracts_test.sh
 
 test-data: ## Check that synthetic data is repeatable
 	@./tests/data_test.sh

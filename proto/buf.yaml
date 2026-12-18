@@ -1,0 +1,10 @@
+version: v2
+lint:
+  use:
+    - STANDARD
+    # Every service, method, message and field needs a comment.
+    - COMMENTS
+breaking:
+  use:
+    # The strictest level: also protects code generated from these files, not only the wire format.
+    - FILE

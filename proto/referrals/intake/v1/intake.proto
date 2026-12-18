@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package referrals.intake.v1;
+
+// IntakeService receives pathology reports and starts their import.
+service IntakeService {
+  // SubmitReport starts the import of one report and returns without waiting for it to finish.
+  // It is safe to retry: the same report_id never starts a second import.
+  rpc SubmitReport(SubmitReportRequest) returns (SubmitReportResponse);
+}
+
+// SubmitReportRequest wraps the report to import.
+message SubmitReportRequest {
+  // The report to import. Required.
+  Report report = 1;
+}
+
+// SubmitReportResponse identifies the import.
+message SubmitReportResponse {
+  // ID of the workflow that imports the report.
+  string workflow_id = 1;
+  // True when this report was submitted before and no new import was started.
+  bool already_submitted = 2;
+}
+
+// Report is a pathology report. All data in this project is synthetic.
+message Report {
+  // Unique ID given by the sender. Required.
+  string report_id = 1;
+  // The person the report is about. Required.
+  Patient patient = 2;
+  // Body site of the primary tumour, for example "breast". Required.
+  string primary_site = 3;
+  // Full text of the report.
+  string text = 4;
+}
+
+// Patient holds the details used to find the person in the patient index.
+message Patient {
+  // Family name. Required.
+  string family_name = 1;
+  // Given name. Required.
+  string given_name = 2;
+  // Date of birth as YYYY-MM-DD. Leave empty if unknown: the match then needs human review.
+  string birth_date = 3;
+}
