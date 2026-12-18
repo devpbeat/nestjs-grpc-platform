@@ -32,6 +32,30 @@ spec:
                 name: hello
             - secretRef:
                 name: hello
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            # No CPU limit: it would throttle the service even when the node is idle.
+            limits:
+              memory: 128Mi
+          lifecycle:
+            # Keep serving while the Pod is removed from the Service endpoints.
+            preStop:
+              sleep:
+                seconds: 5
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

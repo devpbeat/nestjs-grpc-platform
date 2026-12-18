@@ -9,10 +9,10 @@ export KIND_CLUSTER_NAME SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down hello data test test-cluster test-hello test-data require-%
+.PHONY: help up down hello demo-failures data test test-cluster test-hello test-data require-%
 
 help: ## Show available targets
-	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-13s %s\n", $$1, $$2 }' Makefile
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' Makefile
 
 up: require-docker require-kind require-kubectl ## Create the local cluster and its namespaces
 	@if kind get clusters 2>/dev/null | grep -qx "$(KIND_CLUSTER_NAME)"; then \
@@ -27,6 +27,9 @@ down: require-kind ## Delete the local cluster and everything in it
 
 hello: require-docker require-kind require-kubectl ## Build and deploy the hello service to dev
 	@./scripts/deploy-hello.sh
+
+demo-failures: require-kubectl ## Show failing probes and an out-of-memory kill
+	@./scripts/demo-failures.sh
 
 data: ## Generate synthetic patients in data/output
 	@./data/generate.sh

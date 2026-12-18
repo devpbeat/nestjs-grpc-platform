@@ -8,7 +8,7 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-export function createApp({ greeting, apiToken }) {
+export function createApp({ greeting, apiToken, isReady = () => true }) {
   if (!greeting) throw new Error('GREETING is required');
   if (!apiToken) throw new Error('API_TOKEN is required');
   const expected = digest(`Bearer ${apiToken}`);
@@ -17,6 +17,16 @@ export function createApp({ greeting, apiToken }) {
     const { pathname } = new URL(request.url, 'http://localhost');
 
     if (pathname === '/') return sendJson(response, 200, { message: greeting });
+
+    // Liveness: can this process answer at all? It must not check dependencies.
+    if (pathname === '/health/live') return sendJson(response, 200, { status: 'live' });
+
+    // Readiness: should this Pod receive traffic right now?
+    if (pathname === '/health/ready') {
+      return isReady()
+        ? sendJson(response, 200, { status: 'ready' })
+        : sendJson(response, 503, { status: 'not ready' });
+    }
 
     if (pathname === '/private') {
       const received = digest(request.headers.authorization ?? '');
