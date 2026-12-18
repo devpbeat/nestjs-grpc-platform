@@ -1,5 +1,6 @@
 # Private agent context
 CLAUDE.local.md
+.atl/
 
 # Secrets
 .env
@@ -8,3 +9,11 @@ CLAUDE.local.md
 
 # OS
 .DS_Store
+
+# Generated data
+data/output/
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/

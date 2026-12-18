@@ -1,0 +1,107 @@
+# paved-road
+
+A local-first platform that runs a synthetic oncology referral pipeline on Kubernetes. It shows how
+a platform team can give developers a paved road: self-service commands, typed contracts, guardrails
+in CI and GitOps deployments.
+
+**Status:** early. The repository layout is in place; the cluster and services are not built yet.
+
+All data is synthetic. The project runs on a laptop with free tools.
+
+## Quick path
+
+```bash
+cp .env.example .env
+make help
+make test
+```
+
+## The pipeline
+
+A pathology report arrives over gRPC and starts a Temporal workflow:
+
+```
+upload → map → validate → match patient → commit → reconcile → notify navigator
+```
+
+Failed steps will be retried without losing progress, and uncertain patient matches will wait for a
+person to decide.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `proto/` | Protobuf contracts |
+| `services/` | gRPC services |
+| `workflows/` | Temporal worker |
+| `db/` | Atlas migrations |
+| `platform/` | Cluster config, Helm chart, Argo CD and previews |
+| `templates/` | Scaffolding for new services |
+| `data/` | Synthetic data scripts |
+| `docs/adr/` | Architecture Decision Records |
+| `tests/` | Repository checks |
+
+## Roadmap
+
+### M0: Bootstrap
+
+- [x] [#1](https://github.com/devpbeat/nestjs-grpc-platform/issues/1) Repo skeleton, README stub and Makefile
+- [ ] [#2](https://github.com/devpbeat/nestjs-grpc-platform/issues/2) kind cluster config and `make up`
+- [ ] [#3](https://github.com/devpbeat/nestjs-grpc-platform/issues/3) Synthea script for synthetic patients
+
+### M1: Kubernetes fundamentals
+
+- [ ] [#4](https://github.com/devpbeat/nestjs-grpc-platform/issues/4) Hello service: Deployment, Service, ConfigMap, Secret
+- [ ] [#5](https://github.com/devpbeat/nestjs-grpc-platform/issues/5) Probes, requests and limits
+- [ ] [#6](https://github.com/devpbeat/nestjs-grpc-platform/issues/6) CloudNativePG Postgres cluster
+- [ ] [#7](https://github.com/devpbeat/nestjs-grpc-platform/issues/7) Job and CronJob examples
+- [ ] [#8](https://github.com/devpbeat/nestjs-grpc-platform/issues/8) Kustomize overlays for dev and preview
+
+### M2: Temporal
+
+- [ ] [#9](https://github.com/devpbeat/nestjs-grpc-platform/issues/9) Temporal in the cluster with Web UI
+- [ ] [#10](https://github.com/devpbeat/nestjs-grpc-platform/issues/10) TypeScript worker with the import workflow
+- [ ] [#11](https://github.com/devpbeat/nestjs-grpc-platform/issues/11) Per-activity retries and failure injection
+- [ ] [#12](https://github.com/devpbeat/nestjs-grpc-platform/issues/12) Idempotent commit activity
+- [ ] [#13](https://github.com/devpbeat/nestjs-grpc-platform/issues/13) Human review signal, timeout and state query
+- [ ] [#14](https://github.com/devpbeat/nestjs-grpc-platform/issues/14) ADR: Temporal over a Celery-style task chain
+
+### M3: Contracts
+
+- [ ] [#15](https://github.com/devpbeat/nestjs-grpc-platform/issues/15) Proto contracts with buf in CI
+- [ ] [#16](https://github.com/devpbeat/nestjs-grpc-platform/issues/16) NestJS gRPC intake service
+- [ ] [#17](https://github.com/devpbeat/nestjs-grpc-platform/issues/17) (Optional) Go router service
+- [ ] [#18](https://github.com/devpbeat/nestjs-grpc-platform/issues/18) ADR: gRPC and Protobuf vs REST and JSON
+
+### M4: Schema as code
+
+- [ ] [#19](https://github.com/devpbeat/nestjs-grpc-platform/issues/19) Atlas versioned migrations with lint in CI
+- [ ] [#20](https://github.com/devpbeat/nestjs-grpc-platform/issues/20) Atlas Kubernetes Operator
+- [ ] [#21](https://github.com/devpbeat/nestjs-grpc-platform/issues/21) Expand and contract demo
+- [ ] [#22](https://github.com/devpbeat/nestjs-grpc-platform/issues/22) ADR: Atlas vs Liquibase
+
+### M5: GitOps
+
+- [ ] [#23](https://github.com/devpbeat/nestjs-grpc-platform/issues/23) Shared Helm chart for all services
+- [ ] [#24](https://github.com/devpbeat/nestjs-grpc-platform/issues/24) Argo CD app-of-apps
+- [ ] [#25](https://github.com/devpbeat/nestjs-grpc-platform/issues/25) CI pipeline: build, test, publish, bump
+
+### M6: Previews
+
+- [ ] [#26](https://github.com/devpbeat/nestjs-grpc-platform/issues/26) Diverge per-PR previews
+- [ ] [#27](https://github.com/devpbeat/nestjs-grpc-platform/issues/27) Per-preview database schema
+
+### M7: Observability
+
+- [ ] [#28](https://github.com/devpbeat/nestjs-grpc-platform/issues/28) OpenTelemetry traces across the pipeline
+- [ ] [#29](https://github.com/devpbeat/nestjs-grpc-platform/issues/29) Prometheus and Grafana dashboards
+
+### M8: Analytics (optional)
+
+- [ ] [#30](https://github.com/devpbeat/nestjs-grpc-platform/issues/30) Pipeline aggregates
+- [ ] [#31](https://github.com/devpbeat/nestjs-grpc-platform/issues/31) ADR: When an OLAP engine is worth it
+
+### M9: Paved road
+
+- [ ] [#32](https://github.com/devpbeat/nestjs-grpc-platform/issues/32) `make new-service` scaffolding
+- [ ] [#33](https://github.com/devpbeat/nestjs-grpc-platform/issues/33) README: architecture, quickstart and demo

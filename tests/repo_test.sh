@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Checks the repository layout, the ignore rules and the Makefile interface.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+
+failures=0
+
+check() {
+  local name="$1"
+  shift
+  if "$@" >/dev/null 2>&1; then
+    echo "ok   $name"
+  else
+    echo "FAIL $name"
+    failures=$((failures + 1))
+  fi
+}
+
+is_ignored() { git check-ignore -q --no-index "$1"; }
+is_not_ignored() { ! is_ignored "$1"; }
+help_lists() { make --no-print-directory help | grep -Eq "^ *$1 "; }
+
+for dir in proto services workflows db platform/kind platform/charts \
+  platform/argocd platform/diverge templates data docs/adr; do
+  check "directory $dir" test -d "$dir"
+done
+
+for path in .env .env.local data/output/patient.json node_modules/x; do
+  check "ignored $path" is_ignored "$path"
+done
+
+for path in .env.example data/generate.sh; do
+  check "not ignored $path" is_not_ignored "$path"
+done
+
+for target in help up down test; do
+  check "make help lists $target" help_lists "$target"
+done
+
+if [ "$failures" -gt 0 ]; then
+  echo "$failures check(s) failed"
+  exit 1
+fi
+echo "All checks passed"
