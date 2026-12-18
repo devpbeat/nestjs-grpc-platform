@@ -22,6 +22,7 @@ make hello   # build and deploy the hello service
 make hello ENVIRONMENT=preview   # same service, preview settings (needs its own postgres)
 make temporal     # install Temporal
 make worker       # build and deploy the pipeline worker
+make intake       # build and deploy the gRPC service that receives reports
 make referral     # send one synthetic report through the pipeline
 make demo-retry   # break a step, delete the worker and watch it recover
 make temporal-ui  # open its Web UI on http://localhost:8233
@@ -52,7 +53,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 | Path | Purpose |
 |---|---|
 | `proto/` | [Protobuf contracts](docs/contracts/protobuf.md) |
-| `services/` | gRPC services |
+| `services/` | [Intake over gRPC](docs/contracts/intake.md) and the hello service |
 | `workflows/` | Temporal worker |
 | `db/` | Atlas migrations |
 | `platform/` | Cluster config, Helm chart, Argo CD and previews |
@@ -94,7 +95,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 ### M3: Contracts
 
 - [x] [#15](https://github.com/devpbeat/nestjs-grpc-platform/issues/15) Proto contracts with buf in CI
-- [ ] [#16](https://github.com/devpbeat/nestjs-grpc-platform/issues/16) NestJS gRPC intake service
+- [x] [#16](https://github.com/devpbeat/nestjs-grpc-platform/issues/16) NestJS gRPC intake service
 - [ ] [#17](https://github.com/devpbeat/nestjs-grpc-platform/issues/17) (Optional) Go router service
 - [ ] [#18](https://github.com/devpbeat/nestjs-grpc-platform/issues/18) ADR: gRPC and Protobuf vs REST and JSON
 

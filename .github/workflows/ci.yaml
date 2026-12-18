@@ -38,4 +38,11 @@ jobs:
         with:
           version: 1.76.0
           setup_only: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
       - run: make contracts test-contracts
+      - name: Check that generated code matches the contracts
+        run: make generate && git diff --exit-code

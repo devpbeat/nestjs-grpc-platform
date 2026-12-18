@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: preview
+resources:
+  - ../../base
+configMapGenerator:
+  - name: intake
+    behavior: merge
+    literals:
+      - TEMPORAL_NAMESPACE=referrals-preview
+replicas:
+  - name: intake
+    count: 1

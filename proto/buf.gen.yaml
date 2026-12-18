@@ -1,0 +1,11 @@
+# Generates TypeScript types for the intake service. Run `make generate` after changing a contract.
+version: v2
+clean: true
+plugins:
+  - local: services/intake-nest/node_modules/.bin/protoc-gen-ts_proto
+    out: services/intake-nest/src/generated
+    opt:
+      - nestJs=true
+      - outputEncodeMethods=false
+      - importSuffix=.js
+      - useOptionals=messages
