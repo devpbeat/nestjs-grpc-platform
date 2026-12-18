@@ -6,11 +6,12 @@ import { expect, test } from 'vitest';
 // The statement of the version that is deployed now. During a rollout it runs against the new
 // schema, and after a rollback too. Update it when a new version has replaced it everywhere.
 const PREVIOUS_VERSION = `
-  INSERT INTO referrals (report_id, patient_id, primary_site, document_key)
-  VALUES ($1, $2, $3, $4)
+  INSERT INTO referrals (report_id, patient_id, primary_site, body_site, document_key)
+  VALUES ($1, $2, $3, $3, $4)
   ON CONFLICT (report_id) DO UPDATE
     SET patient_id = EXCLUDED.patient_id,
         primary_site = EXCLUDED.primary_site,
+        body_site = EXCLUDED.body_site,
         document_key = EXCLUDED.document_key
   RETURNING record_id`;
 

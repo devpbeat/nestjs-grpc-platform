@@ -7,3 +7,4 @@ configMapGenerator:
       - atlas.sum
       - 20261218000000_create_referrals.sql
       - 20261218100000_add_body_site.sql
+      - 20261218110000_use_body_site.sql

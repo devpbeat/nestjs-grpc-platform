@@ -14,8 +14,8 @@ before it.
 | Step | Schema | Code | Status |
 |---|---|---|---|
 | 1. Expand | Add `body_site`, optional | Writes both columns | Done |
-| 2. Migrate | Fill `body_site` in old rows and make it required. `primary_site` becomes optional. | Uses only `body_site` | Next |
-| 3. Contract | Drop `primary_site` | No change | After that |
+| 2. Migrate | Fill `body_site` in old rows and make it required. `primary_site` becomes optional. | Uses only `body_site` | Done |
+| 3. Contract | Drop `primary_site` | No change | Next |
 
 Each step is its own pull request and its own deploy. A step may only be merged when the one before it
 runs everywhere.
