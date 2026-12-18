@@ -17,7 +17,7 @@ Node.js 24 or newer. Running the tests also needs Go.
 ```bash
 cp .env.example .env
 make up      # create the cluster with the dev and preview namespaces
-make postgres  # install the Postgres operator and create a database
+make postgres  # install the database operators and create a database
 make hello   # build and deploy the hello service
 make hello ENVIRONMENT=preview   # same service, preview settings (needs its own postgres)
 make temporal     # install Temporal
@@ -105,7 +105,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 ### M4: Schema as code
 
 - [x] [#19](https://github.com/devpbeat/nestjs-grpc-platform/issues/19) Atlas versioned migrations with lint in CI
-- [ ] [#20](https://github.com/devpbeat/nestjs-grpc-platform/issues/20) Atlas Kubernetes Operator
+- [x] [#20](https://github.com/devpbeat/nestjs-grpc-platform/issues/20) Atlas Kubernetes Operator
 - [ ] [#21](https://github.com/devpbeat/nestjs-grpc-platform/issues/21) Expand and contract demo
 - [ ] [#22](https://github.com/devpbeat/nestjs-grpc-platform/issues/22) ADR: Atlas vs Liquibase
 

@@ -8,6 +8,7 @@ rejects files that would lose data or break the running version.
 ```bash
 make migrations        # check the files, needs Docker only
 make migrate           # apply them in the cluster
+make test-migrate      # break a migration on a throwaway database and repair it
 make test-migrations   # show that unsafe changes are rejected
 ```
 
@@ -22,7 +23,8 @@ make test-migrations   # show that unsafe changes are rejected
    bash -c 'source scripts/atlas.sh; trap stop_dev_database EXIT; start_dev_database
      atlas "$PWD/db/pipeline" migrate hash --env ci'
    ```
-3. Run `make migrations`.
+3. Add the file name to `db/pipeline/migrations/kustomization.yaml`. `make test` fails if you forget.
+4. Run `make migrations`.
 
 ## What gets checked
 
@@ -54,6 +56,39 @@ a person to think about it.
 | Data changes | Part of the same file | Handled separately |
 
 We use versioned migrations because the reviewer sees exactly what will run in production.
+
+## How migrations reach the cluster
+
+The Atlas operator applies them. `make migrate` only hands over the files:
+
+1. Kustomize packs the SQL files into a ConfigMap, with a hash of the content in its name.
+2. The `AtlasMigration` resource points at that ConfigMap. A new migration changes the name, so it
+   changes the resource.
+3. The operator connects with the password from the `postgres-app` Secret and runs what is missing.
+4. The resource becomes `Ready`. Only then does `make worker` deploy the new code.
+
+## When a migration fails
+
+The resource is not `Ready`, and its message holds the database error:
+
+```bash
+kubectl --context kind-paved-road -n dev get atlasmigration pipeline
+kubectl --context kind-paved-road -n dev describe atlasmigration pipeline
+```
+
+For example: `relation "missing" does not exist`. The application keeps running the old version,
+because the deploy stops here.
+
+Postgres runs each file in a transaction, so a failed file leaves nothing behind. To recover:
+
+| Situation | What to do |
+|---|---|
+| The file never ran anywhere | Correct it, update the checksums and run `make migrate` again |
+| It ran in another environment | Leave it and add a new migration that repairs the result |
+| It cannot run in a transaction, such as `CREATE INDEX CONCURRENTLY` | Check the database by hand first, because part of it may have been applied |
+
+`make migrations` refuses to change a file that is already on `main`. Correcting a merged file that
+never succeeded anywhere is an exception to agree on in review.
 
 ## How Atlas knows what has run
 

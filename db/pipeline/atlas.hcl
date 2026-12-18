@@ -7,14 +7,6 @@ env "ci" {
   }
 }
 
-# Used inside the cluster. The URL comes from the Secret that the Postgres operator creates.
-env "cluster" {
-  url = getenv("DATABASE_URL")
-  migration {
-    dir = "file://migrations"
-  }
-}
-
 lint {
   # Losing data or breaking the running version must be a deliberate decision.
   destructive {
