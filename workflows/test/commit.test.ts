@@ -38,10 +38,10 @@ test('saving the same report twice leaves one identical row', async () => {
   expect(await rowsFor('R-1')).toEqual(before);
 });
 
-test('writes the body site to the new column only', async () => {
+test('stores the body site', async () => {
   await store.save({ ...referral, reportId: 'R-3' });
   await store.save({ ...referral, reportId: 'R-3', primarySite: 'lung' });
-  expect(await rowsFor('R-3')).toMatchObject([{ primary_site: null, body_site: 'lung' }]);
+  expect(await rowsFor('R-3')).toMatchObject([{ body_site: 'lung' }]);
 });
 
 test('saving corrected data updates the row and keeps its record ID', async () => {

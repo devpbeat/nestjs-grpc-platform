@@ -1,4 +1,5 @@
-h1:obDI98duhSGw8Ct2DiYl7Ai59Ak5Va7G/07skEm44xk=
+h1:vNDClqEutinCiq9tQ2EEHekgFbGq1l4WK5CAg7Pf+0I=
 20261218000000_create_referrals.sql h1:3/C2OGON+lw3HCCEwmzWgsEBB6vbbZq75NNIiWQxvAg=
 20261218100000_add_body_site.sql h1:lKGES047OBW7k5CNzf84M1aUEeF8aF20ouSNbSdiTTU=
 20261218110000_use_body_site.sql h1:jmi/YBxJxl9yJczoHjlydmlJRseAkPgoUiEenpmiBaA=
+20261218120000_drop_primary_site.sql h1:qGn2yc6qrRfsmIOWIUCtWGn2ukFeH1m+yWOo6FDWYQc=

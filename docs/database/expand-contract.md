@@ -1,7 +1,7 @@
 # Renaming a column without downtime
 
-The column `primary_site` becomes `body_site`. A single `RENAME` would break the running version the
-moment it ran, so the change is split into three deploys.
+The column `primary_site` became `body_site`. A single `RENAME` would break the running version the
+moment it ran, so the change was split into three deploys.
 
 ## Why one step is not enough
 
@@ -15,7 +15,7 @@ before it.
 |---|---|---|---|
 | 1. Expand | Add `body_site`, optional | Writes both columns | Done |
 | 2. Migrate | Fill `body_site` in old rows and make it required. `primary_site` becomes optional. | Uses only `body_site` | Done |
-| 3. Contract | Drop `primary_site` | No change | Next |
+| 3. Contract | Drop `primary_site` | No change | Done |
 
 Each step is its own pull request and its own deploy. A step may only be merged when the one before it
 runs everywhere.
