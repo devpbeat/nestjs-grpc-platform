@@ -8,6 +8,7 @@ worker that ran them is gone.
 ## Quick path
 
 ```bash
+make postgres
 make temporal
 make worker
 make demo-retry
