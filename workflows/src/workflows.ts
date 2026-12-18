@@ -1,6 +1,13 @@
-import { proxyActivities } from '@temporalio/workflow';
+import {
+  ApplicationFailure,
+  condition,
+  defineQuery,
+  defineSignal,
+  proxyActivities,
+  setHandler,
+} from '@temporalio/workflow';
 import type { Activities } from './activities';
-import type { ImportResult, Report } from './types';
+import type { ImportResult, Progress, Report, Review } from './types';
 
 // Workflow code must be deterministic: Temporal replays it to rebuild its state. Anything that
 // touches the network, the disk or the clock belongs in an activity.
@@ -33,13 +40,58 @@ const { notifyNavigator } = proxyActivities<Activities>({
   retry: { initialInterval: '5 seconds', backoffCoefficient: 2, maximumAttempts: 5 },
 });
 
+const REVIEW_TIMEOUT = '3 days';
+
+/** Sent by a person to settle an uncertain match. */
+export const reviewSignal = defineSignal<[Review]>('review');
+
+/** Returns the current step and the state of the review. */
+export const progressQuery = defineQuery<Progress>('progress');
+
 export async function importReport(report: Report): Promise<ImportResult> {
+  const { reportId } = report;
+  const progress: Progress = { step: 'upload', review: 'not-needed' };
+  setHandler(progressQuery, () => progress);
+  setHandler(reviewSignal, ({ decision }) => {
+    // Only the first valid decision counts, and only while the workflow is waiting for one.
+    if (progress.review !== 'waiting') return;
+    if (decision === 'approve') progress.review = 'approved';
+    if (decision === 'reject') progress.review = 'rejected';
+  });
+
   const documentKey = await upload(report);
+  progress.step = 'map';
   const mapped = await map(report, documentKey);
+  progress.step = 'validate';
   await validate(mapped);
+  progress.step = 'match';
   const match = await matchPatient(mapped);
+
+  if (match.needsReview) {
+    progress.step = 'review';
+    progress.review = 'waiting';
+    const decided = await condition(() => progress.review !== 'waiting', REVIEW_TIMEOUT);
+    if (!decided) {
+      progress.review = 'expired';
+      // Fail instead of finishing quietly: a forgotten referral must be visible and can be resent.
+      throw ApplicationFailure.nonRetryable(
+        `Nobody reviewed the match within ${REVIEW_TIMEOUT}`,
+        'ReviewTimeout',
+      );
+    }
+    // The cast is needed because TypeScript cannot see that the signal handler changed the value.
+    if ((progress.review as Progress['review']) === 'rejected') {
+      progress.step = 'done';
+      return { status: 'rejected', reportId };
+    }
+  }
+
+  progress.step = 'commit';
   const recordId = await commit(mapped, match.patientId);
+  progress.step = 'reconcile';
   await reconcile(recordId);
+  progress.step = 'notify';
   await notifyNavigator(recordId);
-  return { reportId: report.reportId, patientId: match.patientId, recordId };
+  progress.step = 'done';
+  return { status: 'imported', reportId, patientId: match.patientId, recordId };
 }

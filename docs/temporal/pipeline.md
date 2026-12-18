@@ -19,7 +19,7 @@ make temporal-ui   # see it at http://localhost:8233, in the referrals-dev names
 | `upload` | Store the original document |
 | `map` | Convert the report into the pipeline's format |
 | `validate` | Check the data before anything is written |
-| `matchPatient` | Find the patient the report belongs to |
+| `matchPatient` | Find the patient the report belongs to. An uncertain match [waits for a person](human-review.md). |
 | `commit` | Write the result |
 | `reconcile` | Check that the stored record matches |
 | `notifyNavigator` | Tell the patient navigator |
@@ -50,4 +50,5 @@ anything that can change between runs. Those belong in activities.
 ## One report, one workflow
 
 The workflow ID is `referral-<reportId>`. Submitting the same report again is rejected, so a client
-can retry safely without starting a second import.
+can retry safely without starting a second import. Only a report whose workflow failed can be sent
+again.
