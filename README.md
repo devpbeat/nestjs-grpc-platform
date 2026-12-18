@@ -4,16 +4,19 @@ A local-first platform that runs a synthetic oncology referral pipeline on Kuber
 a platform team can give developers a paved road: self-service commands, typed contracts, guardrails
 in CI and GitOps deployments.
 
-**Status:** early. The repository layout is in place; the cluster and services are not built yet.
+**Status:** early. `make up` creates a local cluster; the services are not built yet.
 
 All data is synthetic. The project runs on a laptop with free tools.
 
 ## Quick path
 
+You need Docker, [kind](https://kind.sigs.k8s.io/) and `kubectl`.
+
 ```bash
 cp .env.example .env
-make help
-make test
+make up      # create the cluster with the dev and preview namespaces
+make help    # list every command
+make down    # delete the cluster
 ```
 
 ## The pipeline
@@ -46,7 +49,7 @@ person to decide.
 ### M0: Bootstrap
 
 - [x] [#1](https://github.com/devpbeat/nestjs-grpc-platform/issues/1) Repo skeleton, README stub and Makefile
-- [ ] [#2](https://github.com/devpbeat/nestjs-grpc-platform/issues/2) kind cluster config and `make up`
+- [x] [#2](https://github.com/devpbeat/nestjs-grpc-platform/issues/2) kind cluster config and `make up`
 - [ ] [#3](https://github.com/devpbeat/nestjs-grpc-platform/issues/3) Synthea script for synthetic patients
 
 ### M1: Kubernetes fundamentals

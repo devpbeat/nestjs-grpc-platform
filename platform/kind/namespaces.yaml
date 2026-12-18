@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev
+  labels:
+    app.kubernetes.io/part-of: paved-road
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: preview
+  labels:
+    app.kubernetes.io/part-of: paved-road
