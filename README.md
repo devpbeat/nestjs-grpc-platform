@@ -11,7 +11,8 @@ All data is synthetic. The project runs on a laptop with free tools.
 
 ## Quick path
 
-You need Docker, [kind](https://kind.sigs.k8s.io/), `kubectl` and Node.js 24 or newer.
+You need Docker, [kind](https://kind.sigs.k8s.io/), `kubectl`, [Helm](https://helm.sh/) and
+Node.js 24 or newer.
 
 ```bash
 cp .env.example .env
@@ -19,6 +20,8 @@ make up      # create the cluster with the dev and preview namespaces
 make postgres  # install the Postgres operator and create a database
 make hello   # build and deploy the hello service
 make hello ENVIRONMENT=preview   # same service, preview settings (needs its own postgres)
+make temporal     # install Temporal
+make temporal-ui  # open its Web UI on http://localhost:8233
 make jobs    # run a one-off Job and install a nightly CronJob
 make data    # generate about 200 synthetic patients (needs Java 17 or newer)
 make help    # list every command
@@ -69,7 +72,7 @@ person to decide.
 
 ### M2: Temporal
 
-- [ ] [#9](https://github.com/devpbeat/nestjs-grpc-platform/issues/9) Temporal in the cluster with Web UI
+- [x] [#9](https://github.com/devpbeat/nestjs-grpc-platform/issues/9) Temporal in the cluster with Web UI
 - [ ] [#10](https://github.com/devpbeat/nestjs-grpc-platform/issues/10) TypeScript worker with the import workflow
 - [ ] [#11](https://github.com/devpbeat/nestjs-grpc-platform/issues/11) Per-activity retries and failure injection
 - [ ] [#12](https://github.com/devpbeat/nestjs-grpc-platform/issues/12) Idempotent commit activity

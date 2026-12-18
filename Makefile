@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs demo-failures data test test-cluster test-hello test-postgres test-jobs test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui demo-failures data test test-cluster test-hello test-postgres test-jobs test-temporal test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' Makefile
@@ -37,6 +37,13 @@ jobs: require-kubectl ## Run the one-off Job and install the nightly CronJob
 	@$(KUBECTL) -n dev apply -f services/hello/jobs
 	@$(KUBECTL) -n dev wait --for=condition=Complete job/add-visits-index --timeout=120s
 
+temporal: require-kubectl require-helm ## Install Temporal and its database
+	@./scripts/deploy-temporal.sh
+
+temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:8233
+	@echo "Temporal Web UI: http://localhost:8233 (press Ctrl+C to stop)"
+	@$(KUBECTL) -n temporal port-forward service/temporal-web 8233:8080 >/dev/null
+
 demo-failures: require-kubectl ## Show failing probes and an out-of-memory kill
 	@./scripts/demo-failures.sh
 
@@ -58,6 +65,9 @@ test-postgres: require-kubectl ## Check that data survives deleting the Postgres
 
 test-jobs: require-kubectl ## Check Job retries, cleanup and the CronJob schedule
 	@./tests/jobs_test.sh
+
+test-temporal: require-kubectl ## Check the Temporal installation
+	@./tests/temporal_test.sh
 
 test-data: ## Check that synthetic data is repeatable
 	@./tests/data_test.sh
