@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { createApp } from '../src/server.js';
+
+let app;
+let url;
+
+before(async () => {
+  app = createApp({ greeting: 'Hello from a test', apiToken: 'test-token' });
+  await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
+  url = `http://127.0.0.1:${app.address().port}`;
+});
+
+after(() => app.close());
+
+test('returns the configured greeting', async () => {
+  const response = await fetch(url);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { message: 'Hello from a test' });
+});
+
+test('rejects a missing or wrong token', async () => {
+  assert.equal((await fetch(`${url}/private`)).status, 401);
+  const headers = { authorization: 'Bearer wrong' };
+  assert.equal((await fetch(`${url}/private`, { headers })).status, 401);
+});
+
+test('accepts the configured token', async () => {
+  const headers = { authorization: 'Bearer test-token' };
+  const response = await fetch(`${url}/private`, { headers });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { message: 'Token accepted' });
+});
+
+test('returns 404 for an unknown path', async () => {
+  assert.equal((await fetch(`${url}/missing`)).status, 404);
+});
+
+test('refuses to start without a token', () => {
+  assert.throws(() => createApp({ greeting: 'Hello', apiToken: '' }), /API_TOKEN/);
+});
