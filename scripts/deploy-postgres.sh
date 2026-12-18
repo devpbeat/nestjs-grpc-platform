@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Installs the CloudNativePG operator and creates the Postgres cluster in dev.
+# Installs the CloudNativePG operator and creates a Postgres cluster in ENVIRONMENT (dev by default).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/environment.sh
 
 version="1.31.0"
 checksum="8c21ba315125dc9b32f7c7e91dd25afd417b13865d5d4b1fd924b3387a404520"
-kubectl=(kubectl --context "kind-${KIND_CLUSTER_NAME:-paved-road}")
 
 manifest="$(mktemp)"
 trap 'rm -f "$manifest"' EXIT
@@ -17,8 +17,9 @@ if ! echo "$checksum  $manifest" | shasum -a 256 -c - >/dev/null; then
 fi
 
 # Server-side apply: the CRDs are too large for the annotation that client-side apply stores.
-"${kubectl[@]}" apply --server-side -f "$manifest" >/dev/null
-"${kubectl[@]}" -n cnpg-system rollout status deployment/cnpg-controller-manager --timeout=180s
+# The manifest sets its own namespace, so this call must not pass one.
+kubectl --context "kind-${KIND_CLUSTER_NAME:-paved-road}" apply --server-side -f "$manifest" >/dev/null
+"${kubectl[@]}" --namespace cnpg-system rollout status deployment/cnpg-controller-manager --timeout=180s
 
-"${kubectl[@]}" -n dev apply -f platform/postgres/cluster.yaml
-"${kubectl[@]}" -n dev wait --for=condition=Ready cluster/postgres --timeout=300s
+"${kubectl[@]}" apply -f platform/postgres/cluster.yaml
+"${kubectl[@]}" wait --for=condition=Ready cluster/postgres --timeout=300s

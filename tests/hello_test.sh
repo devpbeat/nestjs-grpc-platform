@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Calls the deployed hello service through a port-forward. Run `make hello` first.
 set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/environment.sh
 
-kubectl=(kubectl --context "kind-${KIND_CLUSTER_NAME:-paved-road}" --namespace dev)
 port="${HELLO_TEST_PORT:-18080}"
 url="http://127.0.0.1:$port"
 
@@ -20,7 +21,9 @@ expect() {
   echo "ok   $name"
 }
 
-greeting="$("${kubectl[@]}" get configmap hello -o jsonpath='{.data.GREETING}')"
+config="$("${kubectl[@]}" get deployment hello \
+  -o jsonpath='{.spec.template.spec.containers[0].envFrom[0].configMapRef.name}')"
+greeting="$("${kubectl[@]}" get configmap "$config" -o jsonpath='{.data.GREETING}')"
 expect "greeting comes from the ConfigMap" "{\"message\":\"$greeting\"}" "$(curl -fsS "$url")"
 
 status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
