@@ -1,0 +1,10 @@
+# Private agent context
+CLAUDE.local.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
