@@ -25,6 +25,8 @@ make temporal-ui   # see it at http://localhost:8233, in the referrals-dev names
 
 The steps are stubs for now: they return predictable values without storing anything.
 
+See [retries](retries.md) for what happens when a step fails.
+
 ## Where the code lives
 
 | File in `workflows/src/` | Runs in | Rule |

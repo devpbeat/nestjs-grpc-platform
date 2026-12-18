@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { TestWorkflowEnvironment } from '@temporalio/testing';
 import { Worker } from '@temporalio/worker';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { ApplicationFailure, WorkflowFailedError } from '@temporalio/client';
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import * as stubs from '../src/activities';
 import { TASK_QUEUE, type Report } from '../src/types';
 import { workflowIdFor } from '../src/workflow-id';
@@ -16,6 +17,8 @@ beforeAll(async () => {
 afterAll(async () => {
   await env?.teardown();
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 const report: Report = {
   reportId: 'R-1',
@@ -36,8 +39,8 @@ function recordCalls(calls: string[]): typeof stubs {
   return Object.fromEntries(wrapped);
 }
 
-test('runs every step in order and returns the stored record', async () => {
-  const calls: string[] = [];
+/** Runs one report with real retries. Waiting time between attempts is skipped. */
+async function run(input: Report, calls: string[]) {
   const worker = await Worker.create({
     connection: env.nativeConnection,
     taskQueue: TASK_QUEUE,
@@ -45,13 +48,18 @@ test('runs every step in order and returns the stored record', async () => {
     activities: recordCalls(calls),
   });
 
-  const result = await worker.runUntil(
+  return worker.runUntil(
     env.client.workflow.execute(importReport, {
-      args: [report],
+      args: [input],
       taskQueue: TASK_QUEUE,
-      workflowId: workflowIdFor(report.reportId),
+      workflowId: workflowIdFor(input.reportId),
     }),
   );
+}
+
+test('runs every step in order and returns the stored record', async () => {
+  const calls: string[] = [];
+  const result = await run(report, calls);
 
   expect(calls).toEqual([
     'upload',
@@ -67,6 +75,36 @@ test('runs every step in order and returns the stored record', async () => {
     patientId: expect.stringMatching(/^patient-/),
     recordId: 'record-R-1',
   });
+}, 60_000);
+
+test('retries a failing match without repeating finished steps', async () => {
+  vi.stubEnv('MATCH_FAILURES', '3');
+  const calls: string[] = [];
+  const result = await run({ ...report, reportId: 'R-2' }, calls);
+
+  expect(result.recordId).toBe('record-R-2');
+  expect(calls).toEqual([
+    'upload',
+    'map',
+    'validate',
+    'matchPatient',
+    'matchPatient',
+    'matchPatient',
+    'matchPatient',
+    'commit',
+    'reconcile',
+    'notifyNavigator',
+  ]);
+}, 60_000);
+
+test('does not retry a validation error', async () => {
+  const calls: string[] = [];
+  const error = await run({ ...report, reportId: 'R-3', primarySite: ' ' }, calls).catch((e) => e);
+
+  expect(error).toBeInstanceOf(WorkflowFailedError);
+  expect(error.cause.cause).toBeInstanceOf(ApplicationFailure);
+  expect(error.cause.cause).toMatchObject({ type: 'ValidationError', nonRetryable: true });
+  expect(calls).toEqual(['upload', 'map', 'validate']);
 }, 60_000);
 
 test('derives the workflow ID from the report ID', () => {

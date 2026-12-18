@@ -23,6 +23,7 @@ make hello ENVIRONMENT=preview   # same service, preview settings (needs its own
 make temporal     # install Temporal
 make worker       # build and deploy the pipeline worker
 make referral     # send one synthetic report through the pipeline
+make demo-retry   # break a step, delete the worker and watch it recover
 make temporal-ui  # open its Web UI on http://localhost:8233
 make jobs    # run a one-off Job and install a nightly CronJob
 make data    # generate about 200 synthetic patients (needs Java 17 or newer)
@@ -38,8 +39,12 @@ A pathology report arrives over gRPC and starts a Temporal workflow:
 upload → map → validate → match patient → commit → reconcile → notify navigator
 ```
 
-Failed steps will be retried without losing progress, and uncertain patient matches will wait for a
-person to decide.
+Failed steps are retried without losing progress, even if the worker is deleted halfway. Uncertain
+patient matches will wait for a person to decide.
+
+![Temporal Web UI showing a failing step being retried until the workflow completes](docs/temporal/retry.gif)
+
+Run `make demo-retry` to see it yourself, or read [how retries work](docs/temporal/retries.md).
 
 ## Repository layout
 
@@ -76,7 +81,7 @@ person to decide.
 
 - [x] [#9](https://github.com/devpbeat/nestjs-grpc-platform/issues/9) Temporal in the cluster with Web UI
 - [x] [#10](https://github.com/devpbeat/nestjs-grpc-platform/issues/10) TypeScript worker with the import workflow
-- [ ] [#11](https://github.com/devpbeat/nestjs-grpc-platform/issues/11) Per-activity retries and failure injection
+- [x] [#11](https://github.com/devpbeat/nestjs-grpc-platform/issues/11) Per-activity retries and failure injection
 - [ ] [#12](https://github.com/devpbeat/nestjs-grpc-platform/issues/12) Idempotent commit activity
 - [ ] [#13](https://github.com/devpbeat/nestjs-grpc-platform/issues/13) Human review signal, timeout and state query
 - [ ] [#14](https://github.com/devpbeat/nestjs-grpc-platform/issues/14) ADR: Temporal over a Celery-style task chain
