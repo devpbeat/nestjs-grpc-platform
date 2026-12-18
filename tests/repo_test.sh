@@ -42,7 +42,7 @@ check "overlay preview uses 1 replica" overlay_has preview "^  replicas: 1$"
 check "overlay preview changes the greeting" overlay_has preview "GREETING: Hello from a preview"
 check "config name has a content hash" overlay_has dev "name: hello-[a-z0-9]{10}$"
 
-for target in help up down postgres hello jobs temporal temporal-ui demo-failures data test test-cluster test-hello test-postgres test-jobs test-temporal test-data; do
+for target in help up down postgres hello jobs temporal temporal-ui worker referral demo-failures data test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-data; do
   check "make help lists $target" help_lists "$target"
 done
 

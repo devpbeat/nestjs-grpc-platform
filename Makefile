@@ -4,14 +4,14 @@
 KIND_CLUSTER_NAME ?= paved-road
 SYNTHEA_POPULATION ?= 200
 SYNTHEA_SEED ?= 42
-# Where postgres, hello and test-hello act: dev or preview.
+# Where the deploy targets and their tests act: dev or preview.
 ENVIRONMENT ?= dev
 export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui demo-failures data test test-cluster test-hello test-postgres test-jobs test-temporal test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker referral demo-failures data test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' Makefile
@@ -44,6 +44,12 @@ temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:823
 	@echo "Temporal Web UI: http://localhost:8233 (press Ctrl+C to stop)"
 	@$(KUBECTL) -n temporal port-forward service/temporal-web 8233:8080 >/dev/null
 
+worker: require-docker require-kind require-kubectl ## Build and deploy the Temporal worker (run make temporal first)
+	@./scripts/deploy-worker.sh
+
+referral: require-kubectl ## Send one synthetic report through the pipeline
+	@$(KUBECTL) -n $(ENVIRONMENT) exec deployment/referral-worker -- node dist/submit.js
+
 demo-failures: require-kubectl ## Show failing probes and an out-of-memory kill
 	@./scripts/demo-failures.sh
 
@@ -53,6 +59,7 @@ data: ## Generate synthetic patients in data/output
 test: require-node require-kubectl ## Run repository checks and unit tests
 	@./tests/repo_test.sh
 	@cd services/hello && npm ci --silent && npm test
+	@cd workflows && npm ci --silent && npm test
 
 test-cluster: require-kind require-kubectl ## Create and delete a throwaway cluster to test up and down
 	@./tests/cluster_test.sh
@@ -68,6 +75,9 @@ test-jobs: require-kubectl ## Check Job retries, cleanup and the CronJob schedul
 
 test-temporal: require-kubectl ## Check the Temporal installation
 	@./tests/temporal_test.sh
+
+test-worker: require-kubectl ## Run a report through the deployed worker
+	@./tests/worker_test.sh
 
 test-data: ## Check that synthetic data is repeatable
 	@./tests/data_test.sh

@@ -4,8 +4,8 @@ A local-first platform that runs a synthetic oncology referral pipeline on Kuber
 a platform team can give developers a paved road: self-service commands, typed contracts, guardrails
 in CI and GitOps deployments.
 
-**Status:** early. a local cluster runs a first [hello service](docs/kubernetes/hello-service.md); the pipeline is not
-built yet.
+**Status:** early. a local cluster runs a first [hello service](docs/kubernetes/hello-service.md); the pipeline runs
+end to end on Temporal with stub steps.
 
 All data is synthetic. The project runs on a laptop with free tools.
 
@@ -21,6 +21,8 @@ make postgres  # install the Postgres operator and create a database
 make hello   # build and deploy the hello service
 make hello ENVIRONMENT=preview   # same service, preview settings (needs its own postgres)
 make temporal     # install Temporal
+make worker       # build and deploy the pipeline worker
+make referral     # send one synthetic report through the pipeline
 make temporal-ui  # open its Web UI on http://localhost:8233
 make jobs    # run a one-off Job and install a nightly CronJob
 make data    # generate about 200 synthetic patients (needs Java 17 or newer)
@@ -73,7 +75,7 @@ person to decide.
 ### M2: Temporal
 
 - [x] [#9](https://github.com/devpbeat/nestjs-grpc-platform/issues/9) Temporal in the cluster with Web UI
-- [ ] [#10](https://github.com/devpbeat/nestjs-grpc-platform/issues/10) TypeScript worker with the import workflow
+- [x] [#10](https://github.com/devpbeat/nestjs-grpc-platform/issues/10) TypeScript worker with the import workflow
 - [ ] [#11](https://github.com/devpbeat/nestjs-grpc-platform/issues/11) Per-activity retries and failure injection
 - [ ] [#12](https://github.com/devpbeat/nestjs-grpc-platform/issues/12) Idempotent commit activity
 - [ ] [#13](https://github.com/devpbeat/nestjs-grpc-platform/issues/13) Human review signal, timeout and state query
