@@ -2,12 +2,14 @@
 
 -include .env
 KIND_CLUSTER_NAME ?= paved-road
-export KIND_CLUSTER_NAME
+SYNTHEA_POPULATION ?= 200
+SYNTHEA_SEED ?= 42
+export KIND_CLUSTER_NAME SYNTHEA_POPULATION SYNTHEA_SEED
 
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down test test-cluster require-%
+.PHONY: help up down data test test-cluster test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-13s %s\n", $$1, $$2 }' Makefile
@@ -23,11 +25,17 @@ up: require-docker require-kind require-kubectl ## Create the local cluster and 
 down: require-kind ## Delete the local cluster and everything in it
 	@kind delete cluster --name "$(KIND_CLUSTER_NAME)"
 
+data: ## Generate synthetic patients in data/output
+	@./data/generate.sh
+
 test: ## Run repository checks
 	@./tests/repo_test.sh
 
 test-cluster: require-kind require-kubectl ## Create and delete a throwaway cluster to test up and down
 	@./tests/cluster_test.sh
+
+test-data: ## Check that synthetic data is repeatable
+	@./tests/data_test.sh
 
 require-%:
 	@command -v $* >/dev/null || { echo "$* is required but not installed" >&2; exit 1; }
