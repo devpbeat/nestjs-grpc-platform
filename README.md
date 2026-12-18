@@ -106,7 +106,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 
 - [x] [#19](https://github.com/devpbeat/nestjs-grpc-platform/issues/19) Atlas versioned migrations with lint in CI
 - [x] [#20](https://github.com/devpbeat/nestjs-grpc-platform/issues/20) Atlas Kubernetes Operator
-- [ ] [#21](https://github.com/devpbeat/nestjs-grpc-platform/issues/21) Expand and contract demo
+- [x] [#21](https://github.com/devpbeat/nestjs-grpc-platform/issues/21) Expand and contract demo
 - [ ] [#22](https://github.com/devpbeat/nestjs-grpc-platform/issues/22) ADR: Atlas vs Liquibase
 
 ### M5: GitOps
