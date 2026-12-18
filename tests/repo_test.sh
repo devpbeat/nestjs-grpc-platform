@@ -33,15 +33,6 @@ for path in .env.example data/generate.sh; do
   check "not ignored $path" is_not_ignored "$path"
 done
 
-overlay_has() { kubectl kustomize "services/hello/k8s/overlays/$1" | grep -Eq "$2"; }
-for environment in dev preview; do
-  check "overlay $environment sets its namespace" overlay_has "$environment" "^  namespace: $environment$"
-done
-check "overlay dev keeps 2 replicas" overlay_has dev "^  replicas: 2$"
-check "overlay preview uses 1 replica" overlay_has preview "^  replicas: 1$"
-check "overlay preview changes the greeting" overlay_has preview "GREETING: Hello from a preview"
-check "config name has a content hash" overlay_has dev "name: hello-[a-z0-9]{10}$"
-
 migrations_are_listed() {
   diff <(cd db/pipeline/migrations && ls -- *.sql) \
     <(sed -n 's/^ *- \(.*\.sql\)$/\1/p' db/pipeline/migrations/kustomization.yaml | sort)

@@ -1,0 +1,21 @@
+{{- if .Values.service.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "service.labels" . | nindent 4 }}
+spec:
+  {{- if .Values.service.headless }}
+  clusterIP: None
+  {{- end }}
+  selector:
+    {{- include "service.selector" . | nindent 4 }}
+  ports:
+    - name: {{ .Values.port.name }}
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.port.name }}
+      {{- if eq .Values.port.name "grpc" }}
+      appProtocol: kubernetes.io/h2c
+      {{- end }}
+{{- end }}

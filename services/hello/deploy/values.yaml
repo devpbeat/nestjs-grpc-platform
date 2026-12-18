@@ -1,0 +1,13 @@
+image:
+  repository: paved-road/hello
+config:
+  GREETING: Hello from paved-road
+# Created by scripts/deploy-hello.sh. It is never committed.
+secretName: hello
+env:
+  # The Postgres operator generates this Secret when it creates the cluster.
+  - name: DATABASE_URL
+    valueFrom:
+      secretKeyRef:
+        name: postgres-app
+        key: uri

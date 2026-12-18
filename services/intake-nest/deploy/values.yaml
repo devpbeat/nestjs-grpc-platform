@@ -1,0 +1,18 @@
+image:
+  repository: paved-road/intake
+port:
+  name: grpc
+  number: 50051
+service:
+  port: 50051
+probes:
+  type: grpc
+config:
+  ROUTER_URL: dns:///router:50052
+  TEMPORAL_ADDRESS: temporal-frontend.temporal:7233
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    memory: 256Mi

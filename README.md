@@ -58,7 +58,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 | `services/` | [Intake](docs/contracts/intake.md) (NestJS), [router](docs/contracts/router.md) (Go) and the hello service |
 | `workflows/` | Temporal worker |
 | `db/` | [Atlas migrations](docs/database/migrations.md) |
-| `platform/` | Cluster config, Helm chart, Argo CD and previews |
+| `platform/` | Cluster config, the [shared Helm chart](docs/platform/service-chart.md), Argo CD and previews |
 | `templates/` | Scaffolding for new services |
 | `data/` | Synthetic data scripts |
 | `docs/adr/` | Architecture Decision Records |
@@ -112,7 +112,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 
 ### M5: GitOps
 
-- [ ] [#23](https://github.com/devpbeat/nestjs-grpc-platform/issues/23) Shared Helm chart for all services
+- [x] [#23](https://github.com/devpbeat/nestjs-grpc-platform/issues/23) Shared Helm chart for all services
 - [ ] [#24](https://github.com/devpbeat/nestjs-grpc-platform/issues/24) Argo CD app-of-apps
 - [ ] [#25](https://github.com/devpbeat/nestjs-grpc-platform/issues/25) CI pipeline: build, test, publish, bump
 
