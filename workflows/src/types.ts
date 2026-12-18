@@ -1,0 +1,28 @@
+export const TASK_QUEUE = 'referrals';
+
+/** A pathology report as it arrives. All data in this project is synthetic. */
+export interface Report {
+  reportId: string;
+  patient: { familyName: string; givenName: string; birthDate: string };
+  primarySite: string;
+  text: string;
+}
+
+export interface MappedReport {
+  reportId: string;
+  documentKey: string;
+  patient: Report['patient'];
+  primarySite: string;
+}
+
+export interface PatientMatch {
+  patientId: string;
+  /** From 0 (no match) to 1 (certain). */
+  confidence: number;
+}
+
+export interface ImportResult {
+  reportId: string;
+  patientId: string;
+  recordId: string;
+}
