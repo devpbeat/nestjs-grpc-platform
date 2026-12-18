@@ -29,6 +29,7 @@ make demo-retry   # break a step, delete the worker and watch it recover
 make temporal-ui  # open its Web UI on http://localhost:8233
 make jobs    # run a one-off Job and install a nightly CronJob
 make contracts   # check the Protobuf contracts (needs buf)
+make migrations  # check the database migrations for unsafe changes
 make data    # generate about 200 synthetic patients (needs Java 17 or newer)
 make help    # list every command
 make down    # delete the cluster
@@ -56,7 +57,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 | `proto/` | [Protobuf contracts](docs/contracts/protobuf.md) |
 | `services/` | [Intake](docs/contracts/intake.md) (NestJS), [router](docs/contracts/router.md) (Go) and the hello service |
 | `workflows/` | Temporal worker |
-| `db/` | Atlas migrations |
+| `db/` | [Atlas migrations](docs/database/migrations.md) |
 | `platform/` | Cluster config, Helm chart, Argo CD and previews |
 | `templates/` | Scaffolding for new services |
 | `data/` | Synthetic data scripts |
@@ -103,7 +104,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 
 ### M4: Schema as code
 
-- [ ] [#19](https://github.com/devpbeat/nestjs-grpc-platform/issues/19) Atlas versioned migrations with lint in CI
+- [x] [#19](https://github.com/devpbeat/nestjs-grpc-platform/issues/19) Atlas versioned migrations with lint in CI
 - [ ] [#20](https://github.com/devpbeat/nestjs-grpc-platform/issues/20) Atlas Kubernetes Operator
 - [ ] [#21](https://github.com/devpbeat/nestjs-grpc-platform/issues/21) Expand and contract demo
 - [ ] [#22](https://github.com/devpbeat/nestjs-grpc-platform/issues/22) ADR: Atlas vs Liquibase

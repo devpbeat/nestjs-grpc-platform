@@ -29,7 +29,7 @@ review() {
   [[ "$result" == *"\"status\":\"$expected\""* ]] || { echo "FAIL $decision: $result" >&2; return 1; }
 
   rows="$("${kubectl[@]}" exec postgres-1 -c postgres -- \
-    psql -d app -qtAc "SELECT count(*) FROM referrals WHERE report_id = '$report'")"
+    psql -d pipeline -qtAc "SELECT count(*) FROM referrals WHERE report_id = '$report'")"
   echo "ok   $decision: waited, then finished as $expected with $rows row(s) stored"
   [ "$rows" = "$3" ] || { echo "FAIL $decision: expected $3 row(s)" >&2; return 1; }
 }

@@ -35,7 +35,7 @@ echo "ok   the Go router chose the navigator team"
 
 temporal workflow result --workflow-id "referral-$report" >/dev/null
 rows="$("${kubectl[@]}" exec postgres-1 -c postgres -- \
-  psql -d app -qtAc "SELECT count(*) FROM referrals WHERE report_id = '$report'")"
+  psql -d pipeline -qtAc "SELECT count(*) FROM referrals WHERE report_id = '$report'")"
 [ "$rows" = 1 ] || fail "expected 1 row in Postgres, found $rows"
 echo "ok   the workflow finished and stored the report"
 

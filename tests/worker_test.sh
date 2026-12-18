@@ -14,7 +14,7 @@ echo "ok   the pipeline finished ($result)"
 
 record="$(sed -E 's/.*"recordId":"([^"]+)".*/\1/' <<<"$result")"
 stored="$("${kubectl[@]}" exec postgres-1 -c postgres -- \
-  psql -d app -qtAc "SELECT record_id FROM referrals WHERE report_id = '$report'")"
+  psql -d pipeline -qtAc "SELECT record_id FROM referrals WHERE report_id = '$report'")"
 [ "$stored" = "$record" ] || { echo "FAIL Postgres has '$stored', expected '$record'" >&2; exit 1; }
 echo "ok   Postgres holds one row for the report"
 

@@ -39,11 +39,19 @@ spec:
             - configMapRef:
                 name: referral-worker
           env:
-            - name: DATABASE_URL
+            - name: PGUSER
               valueFrom:
                 secretKeyRef:
                   name: postgres-app
-                  key: uri
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-app
+                  key: password
+            # The Secret's own URI points at the hello service's database.
+            - name: DATABASE_URL
+              value: postgresql://$(PGUSER):$(PGPASSWORD)@postgres-rw:5432/pipeline
           resources:
             requests:
               cpu: 100m

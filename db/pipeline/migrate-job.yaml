@@ -1,0 +1,47 @@
+# scripts/migrate.sh fills in the image and creates the ConfigMap.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pipeline-migrate
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        # The image only lets users outside group 0 run the binary.
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: atlas
+          image: ATLAS_IMAGE
+          args: [migrate, apply, --env, cluster, --config, file:///config/atlas.hcl]
+          workingDir: /work
+          env:
+            - name: PGUSER
+              valueFrom: {secretKeyRef: {name: postgres-app, key: username}}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: postgres-app, key: password}}
+            - name: DATABASE_URL
+              value: postgres://$(PGUSER):$(PGPASSWORD)@postgres-rw:5432/pipeline
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: migrations, mountPath: /work/migrations}
+      volumes:
+        - name: config
+          configMap:
+            name: pipeline-migrations
+            items: [{key: atlas.hcl, path: atlas.hcl}]
+        - name: migrations
+          configMap:
+            name: pipeline-migrations

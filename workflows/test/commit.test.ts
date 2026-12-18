@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -10,7 +10,10 @@ let store: ReferralStore;
 
 beforeAll(async () => {
   db = new PGlite();
-  await db.exec(await readFile(path.join(__dirname, '../../db/pipeline/schema.sql'), 'utf8'));
+  // The real migrations, in the order Atlas applies them.
+  const folder = path.join(__dirname, '../../db/pipeline/migrations');
+  const files = (await readdir(folder)).filter((name) => name.endsWith('.sql')).sort();
+  for (const file of files) await db.exec(await readFile(path.join(folder, file), 'utf8'));
   store = createReferralStore(db);
 }, 60_000);
 
