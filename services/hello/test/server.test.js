@@ -4,9 +4,10 @@ import { createApp } from '../src/server.js';
 
 let app;
 let url;
+let ready = true;
 
 before(async () => {
-  app = createApp({ greeting: 'Hello from a test', apiToken: 'test-token' });
+  app = createApp({ greeting: 'Hello from a test', apiToken: 'test-token', isReady: () => ready });
   await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
   url = `http://127.0.0.1:${app.address().port}`;
 });
@@ -30,6 +31,17 @@ test('accepts the configured token', async () => {
   const response = await fetch(`${url}/private`, { headers });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { message: 'Token accepted' });
+});
+
+test('stays live while it is not ready', async () => {
+  assert.equal((await fetch(`${url}/health/ready`)).status, 200);
+  ready = false;
+  try {
+    assert.equal((await fetch(`${url}/health/ready`)).status, 503);
+    assert.equal((await fetch(`${url}/health/live`)).status, 200);
+  } finally {
+    ready = true;
+  }
 });
 
 test('returns 404 for an unknown path', async () => {

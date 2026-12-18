@@ -59,7 +59,7 @@ person to decide.
 ### M1: Kubernetes fundamentals
 
 - [x] [#4](https://github.com/devpbeat/nestjs-grpc-platform/issues/4) Hello service: Deployment, Service, ConfigMap, Secret
-- [ ] [#5](https://github.com/devpbeat/nestjs-grpc-platform/issues/5) Probes, requests and limits
+- [x] [#5](https://github.com/devpbeat/nestjs-grpc-platform/issues/5) Probes, requests and limits
 - [ ] [#6](https://github.com/devpbeat/nestjs-grpc-platform/issues/6) CloudNativePG Postgres cluster
 - [ ] [#7](https://github.com/devpbeat/nestjs-grpc-platform/issues/7) Job and CronJob examples
 - [ ] [#8](https://github.com/devpbeat/nestjs-grpc-platform/issues/8) Kustomize overlays for dev and preview

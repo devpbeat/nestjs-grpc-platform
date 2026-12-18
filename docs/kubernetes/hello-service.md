@@ -52,6 +52,8 @@ kubectl --context kind-paved-road -n dev get endpointslices -l kubernetes.io/ser
 5. The kubelet on that node starts the container.
 6. Once a Pod is ready, its address is added to the Service endpoints.
 
+See [health and resources](health-and-resources.md) for what happens when a Pod is unhealthy.
+
 ## Things to know
 
 - **A Secret is encoded, not encrypted.** Base64 hides nothing. Access is controlled by RBAC, and
