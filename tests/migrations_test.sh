@@ -30,6 +30,15 @@ rejects "dropping a table" "DS102" "DROP TABLE referrals;"
 rejects "renaming a column" "DS103" "ALTER TABLE referrals RENAME COLUMN patient_id TO person_id;"
 rejects "a required column without a default" "MF103" "ALTER TABLE referrals ADD COLUMN source text NOT NULL;"
 
+# Atlas accepts this one, so our own rule has to catch it.
+guard="$work/guard.sql"
+echo "ALTER TABLE IF EXISTS referal ADD COLUMN source text;" >"$guard"
+if reject_silent_guards "$guard" 2>/dev/null; then echo "FAIL a silent guard was accepted" >&2; exit 1; fi
+echo "ok   rejected: a migration that would silently do nothing"
+echo "ALTER TABLE referrals ADD COLUMN source text; -- no IF EXISTS here" >"$guard"
+reject_silent_guards "$guard"
+echo "ok   accepted: a comment that mentions the rule"
+
 # A migration that was edited after its checksum was written.
 rm -rf "$work/db" && cp -R db/pipeline "$work/db"
 echo "-- edited" >>"$work/db/migrations/20261218000000_create_referrals.sql"

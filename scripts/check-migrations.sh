@@ -19,6 +19,9 @@ if [ -n "$edited$removed" ]; then
 fi
 echo "ok   no merged migration was changed"
 
+reject_silent_guards "$migrations"/*.sql
+echo "ok   no migration can silently do nothing"
+
 trap stop_dev_database EXIT
 start_dev_database
 atlas "$PWD/db/pipeline" migrate validate --env ci

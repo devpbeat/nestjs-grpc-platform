@@ -16,6 +16,20 @@ start_dev_database() {
 
 stop_dev_database() { [ -z "${dev_database:-}" ] || docker stop --time 0 "$dev_database" >/dev/null; }
 
+# Usage: reject_silent_guards <files...>
+# IF EXISTS hides a wrong name: the migration succeeds without doing anything, and Atlas accepts it.
+reject_silent_guards() {
+  local found
+  # Comments are removed first, because they may explain the rule.
+  found="$(for file in "$@"; do
+    sed 's/--.*//' "$file" | grep -inE 'if[[:space:]]+(not[[:space:]]+)?exists' | sed "s|^|$(basename "$file"):|"
+  done)" || true
+  [ -z "$found" ] && return 0
+  printf 'Remove IF EXISTS or IF NOT EXISTS. A migration must fail if the schema is not as expected:\n%s\n' \
+    "$found" >&2
+  return 1
+}
+
 # Usage: atlas <folder with atlas.hcl> <arguments>
 atlas() {
   local folder="$1"
