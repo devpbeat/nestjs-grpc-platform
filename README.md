@@ -67,6 +67,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 ## Decisions
 
 - [ADR 0001: Use Temporal instead of a task chain](docs/adr/0001-temporal-over-task-chain.md)
+- [ADR 0002: Use gRPC and Protobuf between internal services](docs/adr/0002-grpc-for-internal-services.md)
 
 ## Roadmap
 
@@ -98,7 +99,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 - [x] [#15](https://github.com/devpbeat/nestjs-grpc-platform/issues/15) Proto contracts with buf in CI
 - [x] [#16](https://github.com/devpbeat/nestjs-grpc-platform/issues/16) NestJS gRPC intake service
 - [x] [#17](https://github.com/devpbeat/nestjs-grpc-platform/issues/17) (Optional) Go router service
-- [ ] [#18](https://github.com/devpbeat/nestjs-grpc-platform/issues/18) ADR: gRPC and Protobuf vs REST and JSON
+- [x] [#18](https://github.com/devpbeat/nestjs-grpc-platform/issues/18) ADR: gRPC and Protobuf vs REST and JSON
 
 ### M4: Schema as code
 
