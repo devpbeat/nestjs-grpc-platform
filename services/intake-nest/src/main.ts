@@ -9,7 +9,11 @@ const temporal = new Client({
   namespace: process.env.TEMPORAL_NAMESPACE ?? 'default',
 });
 
-const app = await createIntakeApp({ url, temporal });
+const app = await createIntakeApp({
+  url,
+  temporal,
+  routerUrl: process.env.ROUTER_URL ?? 'localhost:50052',
+});
 // On SIGTERM, finish open requests before closing.
 app.enableShutdownHooks();
 await app.listen();

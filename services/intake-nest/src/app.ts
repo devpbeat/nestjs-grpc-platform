@@ -6,17 +6,22 @@ import { Transport, type GrpcOptions } from '@nestjs/microservices';
 import { HealthImplementation } from 'grpc-health-check';
 import { REFERRALS_INTAKE_V1_PACKAGE_NAME } from './generated/referrals/intake/v1/intake.js';
 import { IntakeController, TEMPORAL_CLIENT, type TemporalClient } from './intake.controller.js';
+import { PROTO_ROOT } from './proto.js';
+import { RouterClient } from './router.client.js';
 
-// The image copies the contracts to ./proto. In the repository they are at the top level.
-export const PROTO_ROOT = path.resolve(process.env.PROTO_ROOT ?? '../../proto');
+export { PROTO_ROOT };
+
 export const PROTO_FILE = path.join(PROTO_ROOT, 'referrals/intake/v1/intake.proto');
 
 class IntakeModule {
-  static with(temporal: TemporalClient): DynamicModule {
+  static with(temporal: TemporalClient, routerUrl: string): DynamicModule {
     return {
       module: IntakeModule,
       controllers: [IntakeController],
-      providers: [{ provide: TEMPORAL_CLIENT, useValue: temporal }],
+      providers: [
+        { provide: TEMPORAL_CLIENT, useValue: temporal },
+        { provide: RouterClient, useFactory: () => new RouterClient(routerUrl) },
+      ],
     };
   }
 }
@@ -24,10 +29,15 @@ class IntakeModule {
 export interface IntakeOptions {
   url: string;
   temporal: TemporalClient;
+  routerUrl: string;
 }
 
-export function createIntakeApp({ url, temporal }: IntakeOptions): Promise<INestMicroservice> {
-  return NestFactory.createMicroservice<GrpcOptions>(IntakeModule.with(temporal), {
+export function createIntakeApp({
+  url,
+  temporal,
+  routerUrl,
+}: IntakeOptions): Promise<INestMicroservice> {
+  return NestFactory.createMicroservice<GrpcOptions>(IntakeModule.with(temporal, routerUrl), {
     logger: ['error', 'warn'],
     transport: Transport.GRPC,
     options: {

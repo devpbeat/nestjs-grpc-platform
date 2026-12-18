@@ -1,4 +1,4 @@
-import { status } from '@grpc/grpc-js';
+import { status, type Metadata, type ServerUnaryCall } from '@grpc/grpc-js';
 import { Controller, Inject, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { WorkflowExecutionAlreadyStartedError, type Client } from '@temporalio/client';
@@ -8,6 +8,7 @@ import {
   type SubmitReportRequest,
   type SubmitReportResponse,
 } from './generated/referrals/intake/v1/intake.js';
+import { RouterClient } from './router.client.js';
 import { InvalidReport, validate, type ValidReport } from './validate.js';
 
 export const TEMPORAL_CLIENT = Symbol('TEMPORAL_CLIENT');
@@ -25,26 +26,35 @@ const START_TIMEOUT_MS = 5_000;
 export class IntakeController implements IntakeServiceController {
   private readonly logger = new Logger(IntakeController.name);
 
-  constructor(@Inject(TEMPORAL_CLIENT) private readonly temporal: TemporalClient) {}
+  constructor(
+    @Inject(TEMPORAL_CLIENT) private readonly temporal: TemporalClient,
+    @Inject(RouterClient) private readonly router: RouterClient,
+  ) {}
 
-  async submitReport(request: SubmitReportRequest): Promise<SubmitReportResponse> {
+  async submitReport(
+    request: SubmitReportRequest,
+    _metadata?: Metadata,
+    call?: ServerUnaryCall<SubmitReportRequest, SubmitReportResponse>,
+  ): Promise<SubmitReportResponse> {
     const report = this.check(request);
+    const callerDeadline = Number(call?.getDeadline() ?? Infinity);
+    const navigatorTeam = await this.router.teamFor(report.primarySite, callerDeadline);
     const workflowId = `referral-${report.reportId}`;
     try {
       await this.temporal.withDeadline(Date.now() + START_TIMEOUT_MS, () =>
         this.temporal.workflow.start(WORKFLOW_TYPE, {
-          args: [report],
+          args: [{ ...report, navigatorTeam }],
           taskQueue: TASK_QUEUE,
           workflowId,
           // A finished report cannot run again. One that failed can be sent again.
           workflowIdReusePolicy: 'ALLOW_DUPLICATE_FAILED_ONLY',
         }),
       );
-      return { workflowId, alreadySubmitted: false };
+      return { workflowId, alreadySubmitted: false, navigatorTeam };
     } catch (error) {
       // The sender retried: answer as if this were the first time.
       if (error instanceof WorkflowExecutionAlreadyStartedError) {
-        return { workflowId, alreadySubmitted: true };
+        return { workflowId, alreadySubmitted: true, navigatorTeam };
       }
       this.logger.error(`could not start ${workflowId}: ${(error as Error).message}`);
       throw new RpcException({

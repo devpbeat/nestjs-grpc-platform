@@ -12,7 +12,7 @@ All data is synthetic. The project runs on a laptop with free tools.
 ## Quick path
 
 You need Docker, [kind](https://kind.sigs.k8s.io/), `kubectl`, [Helm](https://helm.sh/) and
-Node.js 24 or newer.
+Node.js 24 or newer. Running the tests also needs Go.
 
 ```bash
 cp .env.example .env
@@ -22,6 +22,7 @@ make hello   # build and deploy the hello service
 make hello ENVIRONMENT=preview   # same service, preview settings (needs its own postgres)
 make temporal     # install Temporal
 make worker       # build and deploy the pipeline worker
+make router       # build and deploy the Go service that picks a navigator team
 make intake       # build and deploy the gRPC service that receives reports
 make referral     # send one synthetic report through the pipeline
 make demo-retry   # break a step, delete the worker and watch it recover
@@ -53,7 +54,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 | Path | Purpose |
 |---|---|
 | `proto/` | [Protobuf contracts](docs/contracts/protobuf.md) |
-| `services/` | [Intake over gRPC](docs/contracts/intake.md) and the hello service |
+| `services/` | [Intake](docs/contracts/intake.md) (NestJS), [router](docs/contracts/router.md) (Go) and the hello service |
 | `workflows/` | Temporal worker |
 | `db/` | Atlas migrations |
 | `platform/` | Cluster config, Helm chart, Argo CD and previews |
@@ -96,7 +97,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 
 - [x] [#15](https://github.com/devpbeat/nestjs-grpc-platform/issues/15) Proto contracts with buf in CI
 - [x] [#16](https://github.com/devpbeat/nestjs-grpc-platform/issues/16) NestJS gRPC intake service
-- [ ] [#17](https://github.com/devpbeat/nestjs-grpc-platform/issues/17) (Optional) Go router service
+- [x] [#17](https://github.com/devpbeat/nestjs-grpc-platform/issues/17) (Optional) Go router service
 - [ ] [#18](https://github.com/devpbeat/nestjs-grpc-platform/issues/18) ADR: gRPC and Protobuf vs REST and JSON
 
 ### M4: Schema as code

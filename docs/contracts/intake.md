@@ -9,6 +9,7 @@ soon as the workflow is recorded, without waiting for the import.
 make postgres
 make temporal
 make worker
+make router
 make intake
 make test-intake    # needs grpcurl
 ```
@@ -29,7 +30,7 @@ grpcurl -plaintext -import-path proto -proto referrals/intake/v1/intake.proto -d
 
 | Situation | Answer | Should the sender retry? |
 |---|---|---|
-| New report | `workflowId` | No |
+| New report | `workflowId` and `navigatorTeam` | No |
 | Same `report_id` again | Same `workflowId`, `alreadySubmitted: true` | No |
 | The earlier import failed | Starts a new import | No |
 | Missing or invalid data | `INVALID_ARGUMENT`, naming the field | Not without fixing it |
@@ -47,6 +48,11 @@ simply send it again.
 
 The report ID alone decides what counts as a repeat. Sending different content under an ID that was
 already used does not update the first report.
+
+## Choosing the team
+
+Intake asks the [router](router.md) which navigator team should follow up. If the router does not
+answer within a second, the referral goes to the `general` team and the import continues.
 
 ## Types come from the contract
 

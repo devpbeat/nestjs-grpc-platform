@@ -6,6 +6,8 @@ export interface Report {
   patient: { familyName: string; givenName: string; birthDate: string };
   primarySite: string;
   text: string;
+  /** Chosen by the router service. Absent when the report was submitted without it. */
+  navigatorTeam?: string;
 }
 
 export interface MappedReport {
