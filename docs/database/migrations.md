@@ -26,6 +26,8 @@ make test-migrations   # show that unsafe changes are rejected
 3. Add the file name to `db/pipeline/migrations/kustomization.yaml`. `make test` fails if you forget.
 4. Run `make migrations`.
 
+To rename or remove something, follow [expand and contract](expand-contract.md).
+
 ## What gets checked
 
 | Check | Stops |
