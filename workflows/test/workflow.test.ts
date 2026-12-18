@@ -3,7 +3,8 @@ import { TestWorkflowEnvironment } from '@temporalio/testing';
 import { Worker } from '@temporalio/worker';
 import { ApplicationFailure, WorkflowFailedError } from '@temporalio/client';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
-import * as stubs from '../src/activities';
+import { createActivities, type Activities } from '../src/activities';
+import type { Referral } from '../src/referral-store';
 import { TASK_QUEUE, type Report } from '../src/types';
 import { workflowIdFor } from '../src/workflow-id';
 import { importReport } from '../src/workflows';
@@ -27,25 +28,34 @@ const report: Report = {
   text: 'Synthetic report',
 };
 
+/** Keeps referrals in memory. The real SQL is tested in commit.test.ts. */
+const saved = new Map<string, Referral>();
+const activities = createActivities({
+  async save(referral) {
+    saved.set(referral.reportId, referral);
+    return `record-${referral.reportId}`;
+  },
+});
+
 /** Wraps every activity so the test can see the order in which they ran. */
-function recordCalls(calls: string[]): typeof stubs {
-  const wrapped = Object.entries(stubs).map(([name, activity]) => [
+function recordCalls(calls: string[], overrides: Partial<Activities>): Activities {
+  const wrapped = Object.entries({ ...activities, ...overrides }).map(([name, activity]) => [
     name,
     (...args: unknown[]) => {
       calls.push(name);
       return (activity as (...input: unknown[]) => unknown)(...args);
     },
   ]);
-  return Object.fromEntries(wrapped);
+  return Object.fromEntries(wrapped) as Activities;
 }
 
 /** Runs one report with real retries. Waiting time between attempts is skipped. */
-async function run(input: Report, calls: string[]) {
+async function run(input: Report, calls: string[], overrides: Partial<Activities> = {}) {
   const worker = await Worker.create({
     connection: env.nativeConnection,
     taskQueue: TASK_QUEUE,
     workflowsPath: path.join(__dirname, '../src/workflows.ts'),
-    activities: recordCalls(calls),
+    activities: recordCalls(calls, overrides),
   });
 
   return worker.runUntil(
@@ -95,6 +105,24 @@ test('retries a failing match without repeating finished steps', async () => {
     'reconcile',
     'notifyNavigator',
   ]);
+}, 60_000);
+
+test('commits once when the write succeeds but its response is lost', async () => {
+  const calls: string[] = [];
+  let attempts = 0;
+  const result = await run({ ...report, reportId: 'R-4' }, calls, {
+    async commit(mapped, patientId) {
+      const recordId = await activities.commit(mapped, patientId);
+      attempts += 1;
+      if (attempts === 1) throw new Error('connection lost after the write');
+      return recordId;
+    },
+  });
+
+  expect(attempts).toBe(2);
+  expect(result.recordId).toBe('record-R-4');
+  expect([...saved.keys()].filter((id) => id === 'R-4')).toHaveLength(1);
+  expect(calls.filter((name) => name === 'matchPatient')).toHaveLength(1);
 }, 60_000);
 
 test('does not retry a validation error', async () => {

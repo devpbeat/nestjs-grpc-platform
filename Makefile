@@ -44,7 +44,7 @@ temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:823
 	@echo "Temporal Web UI: http://localhost:8233 (press Ctrl+C to stop)"
 	@$(KUBECTL) -n temporal port-forward service/temporal-web 8233:8080 >/dev/null
 
-worker: require-docker require-kind require-kubectl ## Build and deploy the Temporal worker (run make temporal first)
+worker: require-docker require-kind require-kubectl ## Build and deploy the Temporal worker (run make postgres and temporal first)
 	@./scripts/deploy-worker.sh
 
 referral: require-kubectl ## Send one synthetic report through the pipeline

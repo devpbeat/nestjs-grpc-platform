@@ -1,10 +1,21 @@
 import { createServer } from 'node:http';
 import { NativeConnection, Worker } from '@temporalio/worker';
-import * as activities from './activities';
+import { Pool } from 'pg';
+import { createActivities } from './activities';
 import { config } from './config';
+import { createReferralStore } from './referral-store';
 import { TASK_QUEUE } from './types';
 
 async function main(): Promise<void> {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 10,
+    connectionTimeoutMillis: 5000,
+    query_timeout: 10_000,
+  });
+  // Without this listener, losing an idle connection would crash the worker.
+  pool.on('error', (error) => console.error('idle connection lost:', error.message));
   const connection = await NativeConnection.connect({ address: config.address });
   try {
     const worker = await Worker.create({
@@ -12,7 +23,7 @@ async function main(): Promise<void> {
       namespace: config.namespace,
       taskQueue: TASK_QUEUE,
       workflowsPath: require.resolve('./workflows'),
-      activities,
+      activities: createActivities(createReferralStore(pool)),
       // On SIGTERM, stop taking tasks and give running activities this long to finish.
       shutdownGraceTime: '20 seconds',
     });
@@ -27,6 +38,7 @@ async function main(): Promise<void> {
     }
   } finally {
     await connection.close();
+    await pool.end();
   }
 }
 

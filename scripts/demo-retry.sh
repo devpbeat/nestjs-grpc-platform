@@ -24,6 +24,15 @@ trap restore EXIT
 
 "${kubectl[@]}" set env deployment/referral-worker MATCH_FAILURES="$failures" >/dev/null
 "${kubectl[@]}" rollout status deployment/referral-worker --timeout=120s >/dev/null
+# A worker that is shutting down can still take one last task, and the old one has no failure flag.
+# The rollout does not wait for it, so wait until only the new Pod is left.
+pods=""
+for _ in $(seq 120); do
+  pods="$("${kubectl[@]}" get pods -l app.kubernetes.io/name=referral-worker -o name | wc -l | tr -d ' ')"
+  [ "$pods" = 1 ] && break
+  sleep 0.5
+done
+[ "$pods" = 1 ] || { echo "FAIL the old worker did not stop" >&2; exit 1; }
 
 temporal workflow start --type importReport --task-queue referrals --workflow-id "$workflow" --input "{
   \"reportId\": \"$report\",

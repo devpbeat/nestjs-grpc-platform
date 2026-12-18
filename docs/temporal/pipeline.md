@@ -5,6 +5,7 @@ One pathology report becomes one Temporal workflow. Each step is an activity.
 ## Quick path
 
 ```bash
+make postgres
 make temporal
 make worker
 make referral      # send one synthetic report
@@ -23,7 +24,8 @@ make temporal-ui   # see it at http://localhost:8233, in the referrals-dev names
 | `reconcile` | Check that the stored record matches |
 | `notifyNavigator` | Tell the patient navigator |
 
-The steps are stubs for now: they return predictable values without storing anything.
+`commit` writes to Postgres and is [safe to repeat](idempotency.md). The other steps are stubs for now:
+they return predictable values without storing anything.
 
 See [retries](retries.md) for what happens when a step fails.
 
