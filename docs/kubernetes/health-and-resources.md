@@ -6,6 +6,7 @@ each reaction and how to reproduce it.
 ## Quick path
 
 ```bash
+make postgres         # the service needs its database Secret to start
 make hello            # deploy the healthy service
 make demo-failures    # break disposable copies and watch Kubernetes react
 ```

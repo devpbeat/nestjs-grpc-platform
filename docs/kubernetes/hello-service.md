@@ -6,6 +6,7 @@ The hello service shows how a container gets deployed, configured and reached in
 
 ```bash
 make up
+make postgres      # see postgres.md
 make hello         # build, load and deploy to the dev namespace
 make test-hello    # call it through a port-forward
 ```
