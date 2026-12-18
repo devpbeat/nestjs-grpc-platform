@@ -9,7 +9,7 @@ export KIND_CLUSTER_NAME SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down hello demo-failures data test test-cluster test-hello test-data require-%
+.PHONY: help up down postgres hello demo-failures data test test-cluster test-hello test-postgres test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' Makefile
@@ -25,7 +25,10 @@ up: require-docker require-kind require-kubectl ## Create the local cluster and 
 down: require-kind ## Delete the local cluster and everything in it
 	@kind delete cluster --name "$(KIND_CLUSTER_NAME)"
 
-hello: require-docker require-kind require-kubectl ## Build and deploy the hello service to dev
+postgres: require-kubectl ## Install the Postgres operator and create a database in dev
+	@./scripts/deploy-postgres.sh
+
+hello: require-docker require-kind require-kubectl ## Build and deploy the hello service to dev (run make postgres first)
 	@./scripts/deploy-hello.sh
 
 demo-failures: require-kubectl ## Show failing probes and an out-of-memory kill
@@ -36,13 +39,16 @@ data: ## Generate synthetic patients in data/output
 
 test: require-node ## Run repository checks and unit tests
 	@./tests/repo_test.sh
-	@cd services/hello && node --test
+	@cd services/hello && npm ci --silent && npm test
 
 test-cluster: require-kind require-kubectl ## Create and delete a throwaway cluster to test up and down
 	@./tests/cluster_test.sh
 
 test-hello: require-kubectl ## Call the deployed hello service
 	@./tests/hello_test.sh
+
+test-postgres: require-kubectl ## Check that data survives deleting the Postgres Pod
+	@./tests/postgres_test.sh
 
 test-data: ## Check that synthetic data is repeatable
 	@./tests/data_test.sh

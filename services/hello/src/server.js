@@ -8,10 +8,23 @@ function sendJson(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-export function createApp({ greeting, apiToken, isReady = () => true }) {
+export function createApp({ greeting, apiToken, isReady = () => true, visits }) {
   if (!greeting) throw new Error('GREETING is required');
   if (!apiToken) throw new Error('API_TOKEN is required');
   const expected = digest(`Bearer ${apiToken}`);
+
+  async function handleVisits(request, response) {
+    try {
+      if (request.method === 'POST') {
+        await visits.record();
+        return sendJson(response, 201, { message: 'Visit recorded' });
+      }
+      return sendJson(response, 200, { visits: await visits.count() });
+    } catch (error) {
+      console.error('visits query failed:', error.message);
+      return sendJson(response, 503, { message: 'Database unavailable' });
+    }
+  }
 
   return createServer((request, response) => {
     const { pathname } = new URL(request.url, 'http://localhost');
@@ -27,6 +40,8 @@ export function createApp({ greeting, apiToken, isReady = () => true }) {
         ? sendJson(response, 200, { status: 'ready' })
         : sendJson(response, 503, { status: 'not ready' });
     }
+
+    if (pathname === '/visits') return handleVisits(request, response);
 
     if (pathname === '/private') {
       const received = digest(request.headers.authorization ?? '');

@@ -5,9 +5,22 @@ import { createApp } from '../src/server.js';
 let app;
 let url;
 let ready = true;
+let databaseUp = true;
+let count = 0;
+
+const visits = {
+  async record() {
+    if (!databaseUp) throw new Error('database is down');
+    count += 1;
+  },
+  async count() {
+    if (!databaseUp) throw new Error('database is down');
+    return count;
+  },
+};
 
 before(async () => {
-  app = createApp({ greeting: 'Hello from a test', apiToken: 'test-token', isReady: () => ready });
+  app = createApp({ greeting: 'Hello from a test', apiToken: 'test-token', isReady: () => ready, visits });
   await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
   url = `http://127.0.0.1:${app.address().port}`;
 });
@@ -41,6 +54,24 @@ test('stays live while it is not ready', async () => {
     assert.equal((await fetch(`${url}/health/live`)).status, 200);
   } finally {
     ready = true;
+  }
+});
+
+test('records and counts visits', async () => {
+  const created = await fetch(`${url}/visits`, { method: 'POST' });
+  assert.equal(created.status, 201);
+  assert.deepEqual(await (await fetch(`${url}/visits`)).json(), { visits: 1 });
+});
+
+test('a database failure affects only the routes that need it', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  databaseUp = false;
+  try {
+    assert.equal((await fetch(`${url}/visits`)).status, 503);
+    assert.equal((await fetch(url)).status, 200);
+    assert.equal((await fetch(`${url}/health/ready`)).status, 200);
+  } finally {
+    databaseUp = true;
   }
 });
 
