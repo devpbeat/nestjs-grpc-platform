@@ -26,6 +26,7 @@ make referral     # send one synthetic report through the pipeline
 make demo-retry   # break a step, delete the worker and watch it recover
 make temporal-ui  # open its Web UI on http://localhost:8233
 make jobs    # run a one-off Job and install a nightly CronJob
+make contracts   # check the Protobuf contracts (needs buf)
 make data    # generate about 200 synthetic patients (needs Java 17 or newer)
 make help    # list every command
 make down    # delete the cluster
@@ -50,7 +51,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 
 | Path | Purpose |
 |---|---|
-| `proto/` | Protobuf contracts |
+| `proto/` | [Protobuf contracts](docs/contracts/protobuf.md) |
 | `services/` | gRPC services |
 | `workflows/` | Temporal worker |
 | `db/` | Atlas migrations |
@@ -92,7 +93,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 
 ### M3: Contracts
 
-- [ ] [#15](https://github.com/devpbeat/nestjs-grpc-platform/issues/15) Proto contracts with buf in CI
+- [x] [#15](https://github.com/devpbeat/nestjs-grpc-platform/issues/15) Proto contracts with buf in CI
 - [ ] [#16](https://github.com/devpbeat/nestjs-grpc-platform/issues/16) NestJS gRPC intake service
 - [ ] [#17](https://github.com/devpbeat/nestjs-grpc-platform/issues/17) (Optional) Go router service
 - [ ] [#18](https://github.com/devpbeat/nestjs-grpc-platform/issues/18) ADR: gRPC and Protobuf vs REST and JSON
