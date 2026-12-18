@@ -61,6 +61,10 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 | `scripts/` | Deployment helpers |
 | `tests/` | Repository checks |
 
+## Decisions
+
+- [ADR 0001: Use Temporal instead of a task chain](docs/adr/0001-temporal-over-task-chain.md)
+
 ## Roadmap
 
 ### M0: Bootstrap
@@ -84,7 +88,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 - [x] [#11](https://github.com/devpbeat/nestjs-grpc-platform/issues/11) Per-activity retries and failure injection
 - [x] [#12](https://github.com/devpbeat/nestjs-grpc-platform/issues/12) Idempotent commit activity
 - [x] [#13](https://github.com/devpbeat/nestjs-grpc-platform/issues/13) Human review signal, timeout and state query
-- [ ] [#14](https://github.com/devpbeat/nestjs-grpc-platform/issues/14) ADR: Temporal over a Celery-style task chain
+- [x] [#14](https://github.com/devpbeat/nestjs-grpc-platform/issues/14) ADR: Temporal over a Celery-style task chain
 
 ### M3: Contracts
 
