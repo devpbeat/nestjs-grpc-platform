@@ -12,6 +12,10 @@ probes:
 config:
   ROUTER_URL: dns:///router:50052
   TEMPORAL_ADDRESS: temporal-frontend.temporal:7233
+  # Remove the endpoint to turn tracing off.
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger.monitoring:4318
+  # Intake is where a trace starts, so it decides for the router and the worker too.
+  OTEL_TRACES_SAMPLER: parentbased_always_on
 resources:
   requests:
     cpu: 50m

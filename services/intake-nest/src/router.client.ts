@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { Metadata } from '@grpc/grpc-js';
+import type { Metadata } from '@grpc/grpc-js';
 import { Logger } from '@nestjs/common';
 import { ClientProxyFactory, Transport, type ClientGrpcProxy } from '@nestjs/microservices';
 import { firstValueFrom, type Observable } from 'rxjs';
@@ -9,10 +9,12 @@ import {
   type RouteReferralRequest,
   type RouteReferralResponse,
 } from './generated/referrals/router/v1/router.js';
+import { traceCall } from './grpc-tracing.js';
 import { PROTO_ROOT } from './proto.js';
 
 export const ROUTER_PROTO_FILE = path.join(PROTO_ROOT, 'referrals/router/v1/router.proto');
 
+const ROUTE_METHOD = `${REFERRALS_ROUTER_V1_PACKAGE_NAME}.${ROUTER_SERVICE_NAME}/RouteReferral`;
 const DEFAULT_TEAM = 'general';
 /** Routing is optional, so it may only use a small part of the caller's time. */
 const ROUTE_TIMEOUT_MS = 1_000;
@@ -55,8 +57,8 @@ export class RouterClient {
   async teamFor(primarySite: string, callerDeadline: number): Promise<string> {
     const deadline = Math.min(callerDeadline, Date.now() + ROUTE_TIMEOUT_MS);
     try {
-      const reply = await firstValueFrom(
-        this.calls.routeReferral({ primarySite }, new Metadata(), { deadline }),
+      const reply = await traceCall(ROUTE_METHOD, (metadata) =>
+        firstValueFrom(this.calls.routeReferral({ primarySite }, metadata, { deadline })),
       );
       return reply.navigatorTeam || DEFAULT_TEAM;
     } catch (error) {

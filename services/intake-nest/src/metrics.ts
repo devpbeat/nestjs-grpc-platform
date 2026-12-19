@@ -17,7 +17,8 @@ const duration = new Histogram({
   registers: [registry],
 });
 
-function codeOf(error: unknown): string {
+/** Name of the gRPC status that the caller receives. */
+export function codeOf(error: unknown): string {
   const detail = error instanceof RpcException ? error.getError() : undefined;
   const code = typeof detail === 'object' ? (detail as { code?: number }).code : undefined;
   return status[code ?? status.UNKNOWN] ?? 'UNKNOWN';

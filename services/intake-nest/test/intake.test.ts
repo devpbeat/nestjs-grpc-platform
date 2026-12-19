@@ -1,78 +1,18 @@
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { createConnection, createServer, type AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import {
-  credentials,
-  loadPackageDefinition,
-  Server,
-  ServerCredentials,
-  status,
-  type handleUnaryCall,
-  type ServiceError,
-} from '@grpc/grpc-js';
-import { loadSync } from '@grpc/proto-loader';
+import { Server, ServerCredentials, status, type handleUnaryCall } from '@grpc/grpc-js';
 import type { INestMicroservice } from '@nestjs/common';
 import { Client, Connection } from '@temporalio/client';
 import { defaultPayloadConverter } from '@temporalio/common';
 import { TestWorkflowEnvironment } from '@temporalio/testing';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { createIntakeApp, PROTO_FILE, PROTO_ROOT } from '../src/app.js';
+import { createIntakeApp } from '../src/app.js';
 import { registry } from '../src/metrics.js';
 import { ROUTER_PROTO_FILE } from '../src/router.client.js';
-import type { Report, SubmitReportResponse } from '../src/generated/referrals/intake/v1/intake.js';
+import { connect, freePort, load, report, startRouter, submit } from './support.js';
 
 let env: TestWorkflowEnvironment;
 let app: INestMicroservice;
 let client: any;
-let router: ChildProcess;
-let workDir: string;
-
-async function freePort(): Promise<number> {
-  const server = createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address() as AddressInfo;
-  await new Promise((resolve) => server.close(resolve));
-  return port;
-}
-
-function load(file: string): any {
-  return (loadPackageDefinition(loadSync(file, { includeDirs: [PROTO_ROOT] })) as any).referrals;
-}
-
-function connect(url: string): any {
-  return new (load(PROTO_FILE).intake.v1.IntakeService)(url, credentials.createInsecure());
-}
-
-/** Builds and starts the real Go service. */
-async function startRouter(url: string): Promise<ChildProcess> {
-  workDir = mkdtempSync(path.join(tmpdir(), 'router-'));
-  const binary = path.join(workDir, 'router');
-  execFileSync('go', ['build', '-o', binary, '.'], { cwd: path.resolve('../router-go') });
-  const child = spawn(binary, { env: { ROUTER_ADDRESS: url }, stdio: 'ignore' });
-  await vi.waitFor(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const socket = createConnection({ host: '127.0.0.1', port: Number(url.split(':')[1]) });
-        socket.once('connect', () => resolve(void socket.end())).once('error', reject);
-      }),
-    { timeout: 10_000 },
-  );
-  return child;
-}
-
-function submit(
-  target: any,
-  request: unknown,
-  deadline = Date.now() + 15_000,
-): Promise<SubmitReportResponse> {
-  return new Promise((resolve, reject) => {
-    target.submitReport(request, { deadline }, (error: ServiceError | null, reply: SubmitReportResponse) =>
-      error ? reject(error) : resolve(reply),
-    );
-  });
-}
+let router: Awaited<ReturnType<typeof startRouter>>;
 
 beforeAll(async () => {
   env = await TestWorkflowEnvironment.createTimeSkipping();
@@ -88,15 +28,7 @@ afterAll(async () => {
   client?.close();
   await app?.close();
   await env?.teardown();
-  router?.kill();
-  if (workDir) rmSync(workDir, { recursive: true });
-});
-
-const report = (reportId: string): Report => ({
-  reportId,
-  patient: { familyName: 'Example', givenName: 'Ada', birthDate: '1970-01-01' },
-  primarySite: 'Breast',
-  text: 'Synthetic report',
+  router?.stop();
 });
 
 test('starts the import workflow with the report and the team from the Go router', async () => {
