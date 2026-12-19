@@ -9,6 +9,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc/filters"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
 	healthv1 "google.golang.org/grpc/health/grpc_health_v1"
@@ -17,7 +19,10 @@ import (
 )
 
 func newServer() (*grpc.Server, *health.Server) {
-	grpcServer := grpc.NewServer()
+	// Spans hold the method, the peer and the status, never the content of a message.
+	// The Kubernetes probes call the health service all the time, so those calls are left out.
+	grpcServer := grpc.NewServer(grpc.StatsHandler(otelgrpc.NewServerHandler(
+		otelgrpc.WithFilter(filters.Not(filters.HealthCheck())))))
 	routerv1.RegisterRouterServiceServer(grpcServer, server{})
 	// Standard health service, used by the Kubernetes probes. It starts as SERVING.
 	healthServer := health.NewServer()
@@ -34,10 +39,13 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	grpcServer, healthServer := newServer()
-
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
+	stopTracing, err := startTracing(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	grpcServer, healthServer := newServer()
 	go func() {
 		<-ctx.Done()
 		// Report unhealthy, then finish open calls before stopping.
@@ -49,4 +57,5 @@ func main() {
 	if err := grpcServer.Serve(listener); err != nil {
 		log.Fatal(err)
 	}
+	stopTracing()
 }
