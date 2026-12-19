@@ -7,7 +7,7 @@ One page that answers: are reports arriving, and are they being processed?
 ```bash
 make up           # adds the monitoring namespace to an existing cluster
 make monitoring
-make grafana      # http://localhost:3000, no login needed
+make grafana      # http://localhost:3300, no login needed
 make test-monitoring
 ```
 

@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake referral review monitoring grafana demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-worker test-review test-intake test-contracts test-migrations test-migrate test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake referral review monitoring grafana demo demo-public demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-worker test-review test-intake test-contracts test-migrations test-migrate test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
@@ -47,9 +47,9 @@ temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:823
 monitoring: require-kubectl require-helm ## Install Prometheus and Grafana
 	@./scripts/deploy-monitoring.sh
 
-grafana: require-kubectl ## Open the dashboard on http://localhost:3000
-	@echo "Grafana: http://localhost:3000 (press Ctrl+C to stop)"
-	@$(KUBECTL) -n monitoring port-forward service/monitoring-grafana 3000:80 >/dev/null
+grafana: require-kubectl ## Open the dashboard on http://localhost:3300
+	@echo "Grafana: http://localhost:3300 (press Ctrl+C to stop)"
+	@$(KUBECTL) -n monitoring port-forward service/monitoring-grafana 3300:80 >/dev/null
 
 worker: require-docker require-kind require-kubectl require-helm ## Build and deploy the Temporal worker (run make postgres and temporal first)
 	@./scripts/migrate.sh
@@ -66,6 +66,12 @@ referral: require-kubectl ## Send one synthetic report through the pipeline
 
 review: require-kubectl ## Settle a waiting match: make review REPORT=id DECISION=approve|reject
 	@./scripts/review.sh "$(REPORT)" "$(DECISION)"
+
+demo: require-kubectl require-grpcurl ## Send synthetic traffic and show it on the dashboard
+	@./scripts/demo.sh
+
+demo-public: require-kubectl require-grpcurl require-cloudflared ## Same as demo, with a temporary public link
+	@./scripts/demo.sh --public
 
 demo-retry: require-kubectl ## Fail a step, kill the worker and watch the workflow recover
 	@./scripts/demo-retry.sh
