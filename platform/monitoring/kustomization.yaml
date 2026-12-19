@@ -4,11 +4,17 @@ namespace: monitoring
 resources:
   - pod-monitor.yaml
   - alerts.yaml
+  - jaeger/jaeger.yaml
 configMapGenerator:
+  # The name ends with a hash of the content, so a change replaces the Pod.
+  - name: jaeger
+    files:
+      - jaeger/config.yaml
   - name: grafana-dashboards
     files:
       - dashboards/referral-pipeline.json
       - dashboards/referral-analytics.json
+      - dashboards/traces.json
     options:
       # Grafana loads every ConfigMap that has this label.
       labels:
