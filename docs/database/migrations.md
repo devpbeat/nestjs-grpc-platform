@@ -1,7 +1,8 @@
 # Database migrations
 
 The pipeline's schema is a list of SQL files in `db/pipeline/migrations/`. Each change adds a file. CI
-rejects files that would lose data or break the running version.
+rejects files that would lose data or break the running version. The same checks run for every folder in
+`db/`, such as the one of a [new service](../platform/new-service.md).
 
 ## Quick path
 
