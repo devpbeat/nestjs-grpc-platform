@@ -86,9 +86,7 @@ contracts: require-buf ## Lint the Protobuf contracts and look for breaking chan
 	@./scripts/check-contracts.sh
 
 generate: require-buf require-npm require-go ## Regenerate code from the Protobuf contracts
-	@test -d services/intake-nest/node_modules || (cd services/intake-nest && npm ci --silent)
-	@buf generate proto --template proto/buf.gen.yaml
-	@buf generate proto --template proto/buf.gen.go.yaml --path proto/referrals/router
+	@./scripts/generate.sh
 
 migrations: require-docker ## Check the database migrations and look for unsafe changes
 	@./scripts/check-migrations.sh
@@ -99,10 +97,7 @@ migrate: require-kubectl ## Apply the pipeline migrations
 test: require-node require-kubectl require-go require-helm ## Run repository checks and unit tests
 	@./tests/repo_test.sh
 	@./tests/charts_test.sh
-	@cd services/hello && npm ci --silent && npm test
-	@cd workflows && npm ci --silent && npm test
-	@cd services/router-go && go vet ./... && go test ./...
-	@cd services/intake-nest && npm ci --silent && npm test
+	@./scripts/test-services.sh
 
 test-cluster: require-kind require-kubectl ## Create and delete a throwaway cluster to test up and down
 	@./tests/cluster_test.sh

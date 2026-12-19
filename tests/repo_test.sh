@@ -34,12 +34,14 @@ for path in .env.example data/generate.sh; do
 done
 
 migrations_are_listed() {
-  diff <(cd db/pipeline/migrations && ls -- *.sql) \
-    <(sed -n 's/^ *- \(.*\.sql\)$/\1/p' db/pipeline/migrations/kustomization.yaml | sort)
+  diff <(cd "$1/migrations" && ls -- *.sql) \
+    <(sed -n 's/^ *- \(.*\.sql\)$/\1/p' "$1/migrations/kustomization.yaml" | sort)
 }
-check "every migration is listed for deployment" migrations_are_listed
-for environment in dev preview; do
-  check "migrations render for $environment" kubectl kustomize "db/pipeline/k8s/overlays/$environment"
+for database in db/*; do
+  check "every migration of $database is listed for deployment" migrations_are_listed "$database"
+  for environment in dev preview; do
+    check "migrations of $database render for $environment" kubectl kustomize "$database/k8s/overlays/$environment"
+  done
 done
 
 for target in help up down postgres hello jobs temporal temporal-ui worker router intake referral review demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-intake test-contracts test-migrations test-migrate test-data; do
