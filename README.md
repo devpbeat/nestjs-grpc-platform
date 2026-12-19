@@ -30,6 +30,8 @@ make grafana      # open the live dashboard on http://localhost:3300
 make demo         # send synthetic traffic and watch it on the dashboard
 make demo-retry   # break a step, delete the worker and watch it recover
 make temporal-ui  # open its Web UI on http://localhost:8233
+make new-service name=notifier   # create a service from the template
+make deploy name=notifier        # build it and run it in dev
 make jobs    # run a one-off Job and install a nightly CronJob
 make contracts   # check the Protobuf contracts (needs buf)
 make migrations  # check the database migrations for unsafe changes
@@ -71,7 +73,7 @@ received and finished, errors, retries and waiting time. Each alert says
 | `workflows/` | Temporal worker |
 | `db/` | [Atlas migrations](docs/database/migrations.md) |
 | `platform/` | Cluster config, the [shared Helm chart](docs/platform/service-chart.md), [monitoring](docs/observability/dashboard.md), Argo CD and previews |
-| `templates/` | Scaffolding for new services |
+| `templates/` | [Template for new services](docs/platform/new-service.md) |
 | `data/` | Synthetic data scripts |
 | `docs/adr/` | Architecture Decision Records |
 | `scripts/` | Deployment helpers |
@@ -145,5 +147,5 @@ received and finished, errors, retries and waiting time. Each alert says
 
 ### M9: Paved road
 
-- [ ] [#32](https://github.com/devpbeat/nestjs-grpc-platform/issues/32) `make new-service` scaffolding
+- [x] [#32](https://github.com/devpbeat/nestjs-grpc-platform/issues/32) `make new-service` scaffolding
 - [ ] [#33](https://github.com/devpbeat/nestjs-grpc-platform/issues/33) README: architecture, quickstart and demo
