@@ -1,6 +1,11 @@
-# Generates TypeScript types for the intake service. Run `make generate` after changing a contract.
+# Which contracts this service uses and where their types go. Run `make generate` after changing one.
 version: v2
 clean: true
+inputs:
+  - directory: proto
+    paths:
+      - proto/referrals/intake
+      - proto/referrals/router
 plugins:
   - local: services/intake-nest/node_modules/.bin/protoc-gen-ts_proto
     out: services/intake-nest/src/generated

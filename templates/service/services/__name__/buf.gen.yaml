@@ -1,0 +1,15 @@
+# Which contracts this service uses and where their types go. Run `make generate` after changing one.
+version: v2
+clean: true
+inputs:
+  - directory: proto
+    paths:
+      - proto/referrals/__name__
+plugins:
+  - local: services/__name__/node_modules/.bin/protoc-gen-ts_proto
+    out: services/__name__/src/generated
+    opt:
+      - nestJs=true
+      - outputEncodeMethods=false
+      - importSuffix=.js
+      - useOptionals=messages

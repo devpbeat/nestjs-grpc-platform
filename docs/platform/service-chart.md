@@ -5,6 +5,8 @@ is special about it. The router needs 17 lines instead of 67.
 
 ## Quick path
 
+For a new service, `make new-service name=example` [does all of this](new-service.md). By hand:
+
 1. Create `deploy/values.yaml` in the folder of the service:
 
    ```yaml
@@ -13,7 +15,7 @@ is special about it. The router needs 17 lines instead of 67.
    config:
      LOG_LEVEL: info
    ```
-2. Deploy it: `./scripts/deploy-service.sh example services/example`
+2. Deploy it: `make deploy name=example`
 3. Run `make test` to check it against the chart's rules.
 
 Settings for one environment go into `deploy/values-preview.yaml` next to it.

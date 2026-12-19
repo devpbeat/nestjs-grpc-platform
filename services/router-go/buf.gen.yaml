@@ -1,6 +1,10 @@
-# Generates Go code for the router service. Run `make generate` after changing a contract.
+# Which contracts this service uses and where their code goes. Run `make generate` after changing one.
 version: v2
 clean: true
+inputs:
+  - directory: proto
+    paths:
+      - proto/referrals/router
 plugins:
   - local: [go, run, google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11]
     out: services/router-go/gen
