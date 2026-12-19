@@ -19,6 +19,7 @@ import { defaultPayloadConverter } from '@temporalio/common';
 import { TestWorkflowEnvironment } from '@temporalio/testing';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { createIntakeApp, PROTO_FILE, PROTO_ROOT } from '../src/app.js';
+import { registry } from '../src/metrics.js';
 import { ROUTER_PROTO_FILE } from '../src/router.client.js';
 import type { Report, SubmitReportResponse } from '../src/generated/referrals/intake/v1/intake.js';
 
@@ -138,6 +139,25 @@ test.each([
   const error = await submit(client, request).catch((e) => e);
   expect(error.code).toBe(status.INVALID_ARGUMENT);
   expect(error.details).toContain(message);
+});
+
+test('counts calls by method and status code', async () => {
+  const count = async (code: string): Promise<number> => {
+    const metric = await registry.getSingleMetric('grpc_server_handling_seconds')!.get();
+    const values = metric.values as { metricName?: string; labels: object; value: number }[];
+    const match = values.find(
+      ({ metricName, labels }) =>
+        metricName === 'grpc_server_handling_seconds_count' &&
+        JSON.stringify(Object.entries(labels).sort()) ===
+          JSON.stringify([['grpc_code', code], ['grpc_method', 'submitReport']]),
+    );
+    return match?.value ?? 0;
+  };
+  const before = { ok: await count('OK'), invalid: await count('INVALID_ARGUMENT') };
+  await submit(client, { report: report('R-8') });
+  await submit(client, {}).catch(() => {});
+  expect(await count('OK')).toBe(before.ok + 1);
+  expect(await count('INVALID_ARGUMENT')).toBe(before.invalid + 1);
 });
 
 test('accepts a report without a birth date', async () => {

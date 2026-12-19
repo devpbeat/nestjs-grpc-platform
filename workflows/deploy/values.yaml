@@ -4,6 +4,8 @@ replicas: 1
 # The worker connects out to Temporal. Its port only serves the readiness probe.
 service:
   enabled: false
+metrics:
+  enabled: true
 probes:
   readinessPath: /
   livenessPath: ""

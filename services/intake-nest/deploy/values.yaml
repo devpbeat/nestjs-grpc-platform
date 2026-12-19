@@ -5,6 +5,8 @@ port:
   number: 50051
 service:
   port: 50051
+metrics:
+  enabled: true
 probes:
   type: grpc
 config:

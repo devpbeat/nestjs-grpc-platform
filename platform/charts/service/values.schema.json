@@ -33,6 +33,14 @@
         "headless": { "type": "boolean" }
       }
     },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "port": { "type": "integer", "minimum": 1024, "maximum": 65535 }
+      }
+    },
     "probes": {
       "type": "object",
       "additionalProperties": false,

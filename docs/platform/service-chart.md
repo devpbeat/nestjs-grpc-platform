@@ -29,6 +29,15 @@ Settings for one environment go into `deploy/values-preview.yaml` next to it.
 | 5 seconds to drain before stopping | No failed requests during a deploy |
 | New Pods when the config changes | A change cannot go unnoticed |
 
+## Metrics
+
+Set `metrics.enabled: true` and serve Prometheus metrics at `/metrics` on the port in `METRICS_PORT`.
+The chart gives the Pod a port named `metrics`. Temporal and Postgres use the same name, so Prometheus
+can find every target with one rule.
+
+Keep labels to values from a short, fixed list, such as a status code. A report ID as a label would
+create a new time series for every report.
+
 ## What you can change
 
 All options are in `platform/charts/service/values.yaml`, with comments. The most common are
