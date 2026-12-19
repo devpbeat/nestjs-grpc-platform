@@ -64,6 +64,9 @@ nothing restarts. It also shows exactly which build is running.
 This relies on two things: the build record with its timestamp is turned off (`--provenance=false`),
 and Docker still has the build in its cache. After clearing the cache, expect one new tag.
 
+This is for local deploys. Images that CI publishes are tagged with the commit: see
+[publishing](publishing.md).
+
 ## Keeping the chart small
 
 A shared chart becomes hard to maintain when every team adds an option. Before adding one, ask:
