@@ -64,3 +64,95 @@ jobs:
           # The comparison needs the main branch.
           fetch-depth: 0
       - run: make migrations test-migrations
+
+  # Finds the services whose image has to be built. Nothing here names a service.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.changed.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changed
+        # A pull request compares with main. On main, a service compares with its released version.
+        run: |
+          images="$(./scripts/images.sh changed ${GITHUB_BASE_REF:+origin/main})"
+          echo "images=$images" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: images
+    if: github.event_name == 'pull_request' && needs.images.outputs.changed != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJson(needs.images.outputs.changed) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./scripts/images.sh build "$NAME"
+        env:
+          NAME: ${{ matrix.image.name }}
+
+  # Each architecture builds on its own kind of machine. Emulation would take many times longer.
+  push:
+    needs: [images, test, contracts, migrations]
+    if: github.event_name == 'push' && needs.images.outputs.changed != '[]'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        image: ${{ fromJson(needs.images.outputs.changed) }}
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &login
+        name: Log in to the registry
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+        env:
+          TOKEN: ${{ github.token }}
+      - run: ./scripts/images.sh push "$NAME"
+        env:
+          NAME: ${{ matrix.image.name }}
+
+  join:
+    needs: [images, push]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        image: ${{ fromJson(needs.images.outputs.changed) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *login
+      - run: ./scripts/images.sh join "$NAME"
+        env:
+          NAME: ${{ matrix.image.name }}
+
+  # Writes the new tags to a branch. `make promote` turns that branch into a pull request.
+  propose:
+    needs: join
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: ./scripts/propose-image-tags.sh

@@ -27,6 +27,7 @@ make intake       # build and deploy the gRPC service that receives reports
 make referral     # send one synthetic report through the pipeline
 make monitoring   # install Prometheus and Grafana
 make grafana      # open the live dashboard on http://localhost:3300
+make promote      # open a pull request that releases the images CI published
 make demo         # send synthetic traffic and watch it on the dashboard
 make demo-retry   # break a step, delete the worker and watch it recover
 make temporal-ui  # open its Web UI on http://localhost:8233
@@ -72,6 +73,7 @@ received and finished, errors, retries and waiting time. Each alert says
 | `services/` | [Intake](docs/contracts/intake.md) (NestJS), [router](docs/contracts/router.md) (Go) and the hello service |
 | `workflows/` | Temporal worker |
 | `db/` | [Atlas migrations](docs/database/migrations.md) |
+| `.github/` | CI, including [image publishing](docs/platform/publishing.md) |
 | `platform/` | Cluster config, the [shared Helm chart](docs/platform/service-chart.md), [monitoring](docs/observability/dashboard.md), Argo CD and previews |
 | `templates/` | [Template for new services](docs/platform/new-service.md) |
 | `data/` | Synthetic data scripts |
@@ -128,7 +130,7 @@ received and finished, errors, retries and waiting time. Each alert says
 
 - [x] [#23](https://github.com/devpbeat/nestjs-grpc-platform/issues/23) Shared Helm chart for all services
 - [ ] [#24](https://github.com/devpbeat/nestjs-grpc-platform/issues/24) Argo CD app-of-apps
-- [ ] [#25](https://github.com/devpbeat/nestjs-grpc-platform/issues/25) CI pipeline: build, test, publish, bump
+- [x] [#25](https://github.com/devpbeat/nestjs-grpc-platform/issues/25) CI pipeline: build, test, publish, bump
 
 ### M6: Previews
 
