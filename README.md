@@ -26,7 +26,8 @@ make router       # build and deploy the Go service that picks a navigator team
 make intake       # build and deploy the gRPC service that receives reports
 make referral     # send one synthetic report through the pipeline
 make monitoring   # install Prometheus and Grafana
-make grafana      # open the live dashboard on http://localhost:3000
+make grafana      # open the live dashboard on http://localhost:3300
+make demo         # send synthetic traffic and watch it on the dashboard
 make demo-retry   # break a step, delete the worker and watch it recover
 make temporal-ui  # open its Web UI on http://localhost:8233
 make jobs    # run a one-off Job and install a nightly CronJob
@@ -53,6 +54,9 @@ patient matches [wait for a person](docs/temporal/human-review.md) to decide.
 Run `make demo-retry` to see it yourself, or read [how retries work](docs/temporal/retries.md).
 
 ## Is it healthy?
+
+`make demo` sends synthetic traffic and shows it live. To let someone else watch, see
+[the live demo](docs/observability/demo.md).
 
 `make grafana` opens [one dashboard](docs/observability/dashboard.md) for the whole pipeline: reports
 received and finished, errors, retries and waiting time. Each alert says
