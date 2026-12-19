@@ -1,0 +1,38 @@
+# Values for the Diverge chart. The version is pinned in scripts/install-diverge.sh.
+image:
+  tag: v0.39.0@sha256:a46d2752a05320e7245db1b03c7521da518a91bad962bf0a5fe0a3304763be8e
+
+# Creates Gateway API routes that match on a header.
+routingProvider: gateway
+deploy:
+  provider: direct
+  # Copies the running Deployment and changes the image, so a preview keeps the probes and limits.
+  manifestSourceType: serviceconfig
+# scripts/preview.sh prepares the database, see docs/platform/previews.md.
+database:
+  provider: noop
+
+rbac:
+  # The default role can change Secrets and Namespaces in the whole cluster.
+  namespaceScoped: true
+  managedNamespaces: [dev, diverge-system]
+
+# Parts that previews do not need. The webhook server would also need a certificate and a way in from
+# GitHub, which a local cluster does not have.
+webhook:
+  port: 0
+sandbox:
+  enabled: false
+grafana:
+  dashboards:
+    enabled: false
+podDisruptionBudget:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 48Mi
+  limits:
+    cpu: null
+    memory: 128Mi
