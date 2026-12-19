@@ -1,6 +1,6 @@
 import { Client, Connection } from '@temporalio/client';
 import { config } from './config';
-import { TASK_QUEUE, type Report } from './types';
+import type { Report } from './types';
 import { workflowIdFor } from './workflow-id';
 import { importReport } from './workflows';
 
@@ -17,7 +17,7 @@ async function main(): Promise<void> {
     const client = new Client({ connection, namespace: config.namespace });
     const result = await client.workflow.execute(importReport, {
       args: [report],
-      taskQueue: TASK_QUEUE,
+      taskQueue: config.taskQueue,
       workflowId: workflowIdFor(report.reportId),
       // A finished report cannot run again. One that failed can be sent again.
       workflowIdReusePolicy: 'ALLOW_DUPLICATE_FAILED_ONLY',

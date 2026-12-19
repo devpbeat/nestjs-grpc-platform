@@ -45,6 +45,21 @@ test('starts the import workflow with the report and the team from the Go router
   });
 });
 
+test('a preview uses its own task queue and workflow IDs', async () => {
+  await submit(client, { report: report('R-9') });
+  vi.stubEnv('TEMPORAL_TASK_QUEUE', 'referrals-pr-1');
+  try {
+    // The same report was already imported by the baseline. The preview still has to import it.
+    const reply = await submit(client, { report: report('R-9') });
+    expect(reply).toMatchObject({ workflowId: 'referrals-pr-1-R-9' });
+    expect(reply.alreadySubmitted ?? false).toBe(false);
+    const handle = env.client.workflow.getHandle('referrals-pr-1-R-9');
+    expect(await handle.describe()).toMatchObject({ taskQueue: 'referrals-pr-1' });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 test('does not start a second workflow for the same report', async () => {
   const first = await submit(client, { report: report('R-2') });
   const runId = (await env.client.workflow.getHandle('referral-R-2').describe()).runId;
