@@ -4,8 +4,8 @@ A local-first platform that runs a synthetic oncology referral pipeline on Kuber
 a platform team can give developers a paved road: self-service commands, typed contracts, guardrails
 in CI and GitOps deployments.
 
-**Status:** early. a local cluster runs a first [hello service](docs/kubernetes/hello-service.md); the pipeline runs
-end to end on Temporal with stub steps.
+**Status:** in progress. The pipeline runs end to end on a local cluster, with live metrics. Most of its
+steps are stubs. GitOps and per-PR previews come next.
 
 All data is synthetic. The project runs on a laptop with free tools.
 
@@ -25,6 +25,8 @@ make worker       # build and deploy the pipeline worker
 make router       # build and deploy the Go service that picks a navigator team
 make intake       # build and deploy the gRPC service that receives reports
 make referral     # send one synthetic report through the pipeline
+make monitoring   # install Prometheus and Grafana
+make grafana      # open the live dashboard on http://localhost:3000
 make demo-retry   # break a step, delete the worker and watch it recover
 make temporal-ui  # open its Web UI on http://localhost:8233
 make jobs    # run a one-off Job and install a nightly CronJob
@@ -50,6 +52,12 @@ patient matches [wait for a person](docs/temporal/human-review.md) to decide.
 
 Run `make demo-retry` to see it yourself, or read [how retries work](docs/temporal/retries.md).
 
+## Is it healthy?
+
+`make grafana` opens [one dashboard](docs/observability/dashboard.md) for the whole pipeline: reports
+received and finished, errors, retries and waiting time. Each alert says
+[what to do](docs/observability/alerts.md).
+
 ## Repository layout
 
 | Path | Purpose |
@@ -58,7 +66,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 | `services/` | [Intake](docs/contracts/intake.md) (NestJS), [router](docs/contracts/router.md) (Go) and the hello service |
 | `workflows/` | Temporal worker |
 | `db/` | [Atlas migrations](docs/database/migrations.md) |
-| `platform/` | Cluster config, the [shared Helm chart](docs/platform/service-chart.md), Argo CD and previews |
+| `platform/` | Cluster config, the [shared Helm chart](docs/platform/service-chart.md), [monitoring](docs/observability/dashboard.md), Argo CD and previews |
 | `templates/` | Scaffolding for new services |
 | `data/` | Synthetic data scripts |
 | `docs/adr/` | Architecture Decision Records |
@@ -124,7 +132,7 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 ### M7: Observability
 
 - [ ] [#28](https://github.com/devpbeat/nestjs-grpc-platform/issues/28) OpenTelemetry traces across the pipeline
-- [ ] [#29](https://github.com/devpbeat/nestjs-grpc-platform/issues/29) Prometheus and Grafana dashboards
+- [x] [#29](https://github.com/devpbeat/nestjs-grpc-platform/issues/29) Prometheus and Grafana dashboards
 
 ### M8: Analytics (optional)
 
