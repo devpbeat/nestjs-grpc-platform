@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring grafana demo demo-public demo-retry demo-failures data contracts generate migrations migrate promote test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring analytics grafana demo demo-public demo-retry demo-failures data contracts generate migrations migrate promote test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-analytics test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
@@ -46,6 +46,9 @@ temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:823
 
 monitoring: require-kubectl require-helm ## Install Prometheus and Grafana
 	@./scripts/deploy-monitoring.sh
+
+analytics: require-kubectl require-node ## Let Grafana show volume and time to navigation (run make postgres and monitoring first)
+	@./scripts/deploy-analytics.sh
 
 grafana: require-kubectl ## Open the dashboard on http://localhost:3300
 	@echo "Grafana: http://localhost:3300 (press Ctrl+C to stop)"
@@ -127,6 +130,9 @@ test-temporal: require-kubectl ## Check the Temporal installation
 
 test-monitoring: require-kubectl ## Check that every service is measured and every panel works
 	@./tests/monitoring_test.sh
+
+test-analytics: require-kubectl require-node ## Check the aggregates and what a dashboard visitor can read
+	@./tests/analytics_test.sh
 
 test-worker: require-kubectl ## Run a report through the deployed worker
 	@./tests/worker_test.sh

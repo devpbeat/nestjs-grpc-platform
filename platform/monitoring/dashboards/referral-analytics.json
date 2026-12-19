@@ -1,0 +1,262 @@
+{
+  "uid": "referral-analytics",
+  "title": "Referral analytics",
+  "description": "Synthetic data only. All referrals in the database, whatever time range is selected.",
+  "tags": ["paved-road"],
+  "editable": false,
+  "graphTooltip": 0,
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "time": {"from": "now-15m", "to": "now"},
+  "timepicker": {"hidden": true},
+  "timezone": "browser",
+  "templating": {
+    "list": [
+      {
+        "name": "database",
+        "label": "Environment",
+        "type": "datasource",
+        "query": "grafana-postgresql-datasource",
+        "regex": "/^Pipeline/",
+        "current": {"text": "Pipeline (dev)", "value": "pipeline-dev"}
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Referrals stored",
+      "description": "Every report counts once, even when it is sent again.",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "targets": [
+        {
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT referrals FROM analytics_by_body_site WHERE body_site IS NULL",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Time to navigation (median)",
+      "description": "From the moment the pipeline accepted the report until the navigator was told. Half took less.",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "targets": [
+        {
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT median_seconds FROM analytics_by_body_site WHERE body_site IS NULL",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "No data",
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]}
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Navigator not told yet",
+      "description": "Stored, but the last step has not finished. Reports that wait for a review are not stored yet.",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "targets": [
+        {
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT waiting FROM analytics_by_body_site WHERE body_site IS NULL",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Time unknown",
+      "description": "Stored before both moments were recorded. They count as volume, but not as time.",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "targets": [
+        {
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT time_unknown FROM analytics_by_body_site WHERE body_site IS NULL",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data",
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 5,
+      "type": "barchart",
+      "title": "Volume by primary site",
+      "description": "Referrals stored. Sites with fewer than five are together in \"other\".",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 9},
+      "targets": [
+        {
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT body_site, referrals AS \"Referrals\" FROM analytics_by_body_site WHERE body_site IS NOT NULL ORDER BY referrals DESC, body_site LIMIT 10",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No data",
+          "color": {"mode": "fixed", "fixedColor": "#338ced"},
+          "custom": {"lineWidth": 0, "fillOpacity": 100, "axisGridShow": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "body_site",
+        "showValue": "always",
+        "barWidth": 0.6,
+        "barRadius": 0.1,
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "single", "sort": "none"}
+      }
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Time to navigation by primary site (median)",
+      "description": "Only referrals with a known time. A long bar is where patients wait longest for a navigator.",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 9},
+      "targets": [
+        {
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT body_site, median_seconds AS \"Median\" FROM analytics_by_body_site WHERE body_site IS NOT NULL AND median_seconds IS NOT NULL ORDER BY median_seconds DESC, body_site LIMIT 10",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "noValue": "No data",
+          "color": {"mode": "fixed", "fixedColor": "#338ced"},
+          "custom": {"lineWidth": 0, "fillOpacity": 100, "axisGridShow": false}
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "body_site",
+        "showValue": "always",
+        "barWidth": 0.6,
+        "barRadius": 0.1,
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "single", "sort": "none"}
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "All numbers",
+      "description": "90% of the referrals took less than p90. Compare sites only when enough of their times are known.",
+      "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+      "gridPos": {"x": 0, "y": 13, "w": 24, "h": 9},
+      "targets": [
+        {
+          "datasource": {"type": "grafana-postgresql-datasource", "uid": "${database}"},
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT coalesce(body_site, 'All sites') AS \"Primary site\", referrals AS \"Referrals\", notified AS \"Time known\", waiting AS \"Not told yet\", time_unknown AS \"Time unknown\", median_seconds AS \"Median\", p90_seconds AS \"p90\" FROM analytics_by_body_site ORDER BY body_site IS NULL, referrals DESC, body_site LIMIT 50",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {"noValue": "-", "custom": {"align": "auto"}},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Median"}, "properties": [{"id": "unit", "value": "s"}]},
+          {"matcher": {"id": "byName", "options": "p90"}, "properties": [{"id": "unit", "value": "s"}]}
+        ]
+      },
+      "options": {"showHeader": true, "cellHeight": "sm"}
+    }
+  ]
+}

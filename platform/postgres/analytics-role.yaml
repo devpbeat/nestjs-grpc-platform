@@ -1,0 +1,16 @@
+# The role behind the analytics dashboard. What it may read is in analytics-access.sql.
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: analytics-reader
+spec:
+  cluster:
+    name: postgres
+  name: analytics_reader
+  login: true
+  # Visitors share these. The pipeline keeps the rest.
+  connectionLimit: 3
+  # The operator generates the password and keeps it in this Secret.
+  password:
+    mode: generate
+    secret: postgres-analytics-reader

@@ -30,10 +30,14 @@ const report: Report = {
 
 /** Keeps referrals in memory. The real SQL is tested in commit.test.ts. */
 const saved = new Map<string, Referral>();
+const notified: string[] = [];
 const activities = createActivities({
   async save(referral) {
     saved.set(referral.reportId, referral);
     return `record-${referral.reportId}`;
+  },
+  async markNotified(recordId) {
+    notified.push(recordId);
   },
 });
 
@@ -93,6 +97,17 @@ test('runs every step in order and returns the stored record', async () => {
     patientId: expect.stringMatching(/^patient-/),
     recordId: 'record-R-1',
   });
+}, 60_000);
+
+test('records when the report was received and that the navigator was told', async () => {
+  let started: Date | undefined;
+  await run({ ...report, reportId: 'R-10' }, [], {}, async (handle) => {
+    await handle.result();
+    started = (await handle.describe()).startTime;
+  });
+
+  expect(saved.get('R-10')?.receivedAt).toBe(started?.toISOString());
+  expect(notified).toContain('record-R-10');
 }, 60_000);
 
 test('retries a failing match without repeating finished steps', async () => {

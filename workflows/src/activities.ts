@@ -49,9 +49,6 @@ async function matchPatient(mapped: MappedReport): Promise<PatientMatch> {
 /** Checks that the stored record matches what was sent. */
 async function reconcile(_recordId: string): Promise<void> {}
 
-/** Tells the navigator team that a referral is ready. */
-async function notifyNavigator(_recordId: string, _team: string): Promise<void> {}
-
 /** Connects the steps to the systems they need. */
 export function createActivities(store: ReferralStore) {
   return {
@@ -60,10 +57,16 @@ export function createActivities(store: ReferralStore) {
     validate,
     matchPatient,
     /** Writes the result and returns the ID of the stored record. */
-    commit: ({ reportId, primarySite, documentKey }: MappedReport, patientId: string) =>
-      store.save({ reportId, patientId, primarySite, documentKey }),
+    commit: (
+      { reportId, primarySite, documentKey }: MappedReport,
+      patientId: string,
+      receivedAt?: string,
+    ) => store.save({ reportId, patientId, primarySite, documentKey, receivedAt }),
     reconcile,
-    notifyNavigator,
+    /** Tells the navigator team that a referral is ready, then records when that happened. */
+    async notifyNavigator(recordId: string, _team: string): Promise<void> {
+      await store.markNotified(recordId);
+    },
   };
 }
 

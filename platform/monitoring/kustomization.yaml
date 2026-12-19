@@ -8,6 +8,7 @@ configMapGenerator:
   - name: grafana-dashboards
     files:
       - dashboards/referral-pipeline.json
+      - dashboards/referral-analytics.json
     options:
       # Grafana loads every ConfigMap that has this label.
       labels:

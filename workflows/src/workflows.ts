@@ -5,6 +5,7 @@ import {
   defineSignal,
   proxyActivities,
   setHandler,
+  workflowInfo,
 } from '@temporalio/workflow';
 import type { Activities } from './activities';
 import type { ImportResult, Progress, Report, Review } from './types';
@@ -87,7 +88,12 @@ export async function importReport(report: Report): Promise<ImportResult> {
   }
 
   progress.step = 'commit';
-  const recordId = await commit(mapped, match.patientId);
+  const recordId = await commit(
+    mapped,
+    match.patientId,
+    // Set by the Temporal server, so a replay sees the same value.
+    workflowInfo().startTime.toISOString(),
+  );
   progress.step = 'reconcile';
   await reconcile(recordId);
   progress.step = 'notify';
