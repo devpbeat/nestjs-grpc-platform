@@ -59,7 +59,7 @@ router: require-docker require-kind require-kubectl require-helm ## Build and de
 	@./scripts/deploy-service.sh router services/router-go
 
 intake: require-docker require-kind require-kubectl require-helm ## Build and deploy the gRPC intake service (run make temporal first)
-	@./scripts/deploy-service.sh intake services/intake-nest --build-context proto=proto
+	@./scripts/deploy-service.sh intake services/intake-nest
 
 referral: require-kubectl ## Send one synthetic report through the pipeline
 	@$(KUBECTL) -n $(ENVIRONMENT) exec deployment/referral-worker -- node dist/submit.js
