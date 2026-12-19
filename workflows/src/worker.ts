@@ -6,6 +6,9 @@ import { config } from './config';
 import { createReferralStore } from './referral-store';
 import { TASK_QUEUE } from './types';
 
+/** In seconds. */
+const LATENCY_BUCKETS = [0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 5, 10, 60];
+
 async function main(): Promise<void> {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   // The SDK measures workflows and activities itself. This must run before the first connection.
@@ -17,6 +20,11 @@ async function main(): Promise<void> {
           countersTotalSuffix: true,
           unitSuffix: true,
           useSecondsForDurations: true,
+          // The default starts at 100 ms, which would hide the difference between 1 and 99 ms.
+          histogramBucketOverrides: {
+            activity_schedule_to_start_latency: LATENCY_BUCKETS,
+            activity_execution_latency: LATENCY_BUCKETS,
+          },
         },
       },
     },

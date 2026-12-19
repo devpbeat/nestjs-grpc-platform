@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake referral review demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-worker test-review test-intake test-contracts test-migrations test-migrate test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake referral review monitoring grafana demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-worker test-review test-intake test-contracts test-migrations test-migrate test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
@@ -43,6 +43,13 @@ temporal: require-kubectl require-helm ## Install Temporal and its database
 temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:8233
 	@echo "Temporal Web UI: http://localhost:8233 (press Ctrl+C to stop)"
 	@$(KUBECTL) -n temporal port-forward service/temporal-web 8233:8080 >/dev/null
+
+monitoring: require-kubectl require-helm ## Install Prometheus and Grafana
+	@./scripts/deploy-monitoring.sh
+
+grafana: require-kubectl ## Open the dashboard on http://localhost:3000
+	@echo "Grafana: http://localhost:3000 (press Ctrl+C to stop)"
+	@$(KUBECTL) -n monitoring port-forward service/monitoring-grafana 3000:80 >/dev/null
 
 worker: require-docker require-kind require-kubectl require-helm ## Build and deploy the Temporal worker (run make postgres and temporal first)
 	@./scripts/migrate.sh
@@ -105,6 +112,9 @@ test-jobs: require-kubectl ## Check Job retries, cleanup and the CronJob schedul
 
 test-temporal: require-kubectl ## Check the Temporal installation
 	@./tests/temporal_test.sh
+
+test-monitoring: require-kubectl ## Check that every service is measured and every panel works
+	@./tests/monitoring_test.sh
 
 test-worker: require-kubectl ## Run a report through the deployed worker
 	@./tests/worker_test.sh

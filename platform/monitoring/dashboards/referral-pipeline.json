@@ -1,0 +1,634 @@
+{
+  "uid": "referral-pipeline",
+  "title": "Referral pipeline",
+  "description": "Synthetic data only.",
+  "tags": ["paved-road"],
+  "editable": false,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {"from": "now-15m", "to": "now"},
+  "timezone": "browser",
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "custom",
+        "query": "dev,preview",
+        "current": {"text": "dev", "value": "dev"},
+        "options": [
+          {"text": "dev", "value": "dev", "selected": true},
+          {"text": "preview", "value": "preview", "selected": false}
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Reports received",
+      "description": "Accepted by intake in the last 15 minutes.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 0, "w": 5, "h": 4},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "(sum(increase(grpc_server_handling_seconds_count{namespace=\"$environment\",grpc_code=\"OK\"}[15m]))) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Reports finished",
+      "description": "Workflows that ran to the end in the last 15 minutes.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 5, "y": 0, "w": 5, "h": 4},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "(sum(increase(temporal_workflow_completed_total{namespace=\"$environment\"}[15m]))) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "thresholds"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Intake failures",
+      "description": "Share of calls that failed on our side in the last 5 minutes. Rejected reports do not count.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 10, "y": 0, "w": 5, "h": 4},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "(sum(rate(grpc_server_handling_seconds_count{namespace=\"$environment\",grpc_code!~\"OK|INVALID_ARGUMENT\"}[5m])) / sum(rate(grpc_server_handling_seconds_count{namespace=\"$environment\"}[5m]))) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "#0aac23", "value": null},
+              {"color": "#d28e05", "value": 0.01},
+              {"color": "#eb6263", "value": 0.05}
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Workers running",
+      "description": "Workers that answer Prometheus. Without one, reports wait.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 15, "y": 0, "w": 4, "h": 4},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "(sum(up{namespace=\"$environment\",service=\"referral-worker\"})) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "#eb6263", "value": null}, {"color": "#0aac23", "value": 1}]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Alerts firing",
+      "description": "See docs/observability/alerts.md for what to do.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 19, "y": 0, "w": 5, "h": 4},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "(count(ALERTS{alertstate=\"firing\"})) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "thresholds"},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "#0aac23", "value": null}, {"color": "#eb6263", "value": 1}]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"]},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 6,
+      "type": "row",
+      "title": "Intake: what senders see",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 4, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Calls per minute by result",
+      "description": "INVALID_ARGUMENT is a report the sender has to fix. UNAVAILABLE is our failure.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 5, "w": 12, "h": 8},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum by (grpc_code) (rate(grpc_server_handling_seconds_count{namespace=\"$environment\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{grpc_code}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "palette-classic"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "min": 0,
+          "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": false}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "OK"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#338ced"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "INVALID_ARGUMENT"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d28e05"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "UNAVAILABLE"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#eb6263"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "UNKNOWN"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9887ef"}}]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Time to answer",
+      "description": "Half of the calls are faster than the median. 95% are faster than p95.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 5, "w": 12, "h": 8},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(grpc_server_handling_seconds_bucket{namespace=\"$environment\"}[$__rate_interval])))",
+          "legendFormat": "median",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(grpc_server_handling_seconds_bucket{namespace=\"$environment\"}[$__rate_interval])))",
+          "legendFormat": "p95",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {"mode": "palette-classic"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "min": 0,
+          "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": false}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "median"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#338ced"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "p95"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#e76624"}}]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "Pipeline: the Temporal worker",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 13, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Workflows per minute",
+      "description": "A failed workflow has used up its retries and needs a person.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 14, "w": 12, "h": 8},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "(sum(rate(temporal_workflow_completed_total{namespace=\"$environment\"}[$__rate_interval])) * 60) or vector(0)",
+          "legendFormat": "finished",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "(sum(rate(temporal_workflow_failed_total{namespace=\"$environment\"}[$__rate_interval])) * 60) or vector(0)",
+          "legendFormat": "failed",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "palette-classic"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "min": 0,
+          "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": false}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "finished"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#338ced"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "failed"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#eb6263"}}]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Failed attempts per minute by step",
+      "description": "Temporal retries these. The report is not lost.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 14, "w": 12, "h": 8},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum by (activity_type) (rate(temporal_activity_execution_failed_total{namespace=\"$environment\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{activity_type}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "palette-classic"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "noValue": "No failed attempts",
+          "min": 0,
+          "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": false}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "upload"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#338ced"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "map"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#e76624"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "validate"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#00a888"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "matchPatient"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d28e05"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "commit"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#e24d8b"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "reconcile"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#0aac23"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "notifyNavigator"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9887ef"}}]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Waiting for a free worker (p95)",
+      "description": "Schedule-to-start latency. When it keeps rising, add workers.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 22, "w": 12, "h": 8},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(temporal_activity_schedule_to_start_latency_seconds_bucket{namespace=\"$environment\"}[$__rate_interval])))",
+          "legendFormat": "p95",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {"mode": "palette-classic"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "min": 0,
+          "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": false}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "p95"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#338ced"}}]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Time per step (p95)",
+      "description": "How long one attempt of each step takes.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 22, "w": 12, "h": 8},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "histogram_quantile(0.95, sum by (le, activity_type) (rate(temporal_activity_execution_latency_seconds_bucket{namespace=\"$environment\"}[$__rate_interval])))",
+          "legendFormat": "{{activity_type}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {"mode": "palette-classic"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "min": 0,
+          "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": false}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "upload"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#338ced"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "map"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#e76624"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "validate"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#00a888"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "matchPatient"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d28e05"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "commit"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#e24d8b"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "reconcile"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#0aac23"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "notifyNavigator"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9887ef"}}]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 14,
+      "type": "row",
+      "title": "Platform",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 30, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Memory by service",
+      "description": "All Pods of a service together.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 31, "w": 12, "h": 8},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum by (container) (container_memory_working_set_bytes{namespace=\"$environment\",container=~\"postgres|intake|referral-worker|router|hello\"})",
+          "legendFormat": "{{container}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {"mode": "palette-classic"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "min": 0,
+          "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": false}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "postgres"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#338ced"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "intake"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#e76624"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "referral-worker"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#00a888"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "router"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d28e05"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "hello"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#e24d8b"}}]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Temporal requests per second",
+      "description": "Calls that the Temporal server handles, by part.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 31, "w": 12, "h": 8},
+      "targets": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum by (service) (rate(service_requests{namespace=\"temporal\"}[$__rate_interval]))",
+          "legendFormat": "{{service}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {"mode": "palette-classic"},
+          "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": null}]},
+          "min": 0,
+          "custom": {"lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": false}
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "temporal-frontend"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#338ced"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "temporal-history"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#e76624"}}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "temporal-matching"},
+            "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#00a888"}}]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: referral-pipeline
+spec:
+  groups:
+    - name: referral-pipeline
+      rules:
+        - alert: ReferralWorkerMissing
+          # `absent` also fires when the Pod is gone, where a comparison would find nothing to compare.
+          expr: absent(up{namespace="dev", service="referral-worker"} == 1)
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: No worker is running, so reports are accepted but not processed.
+            runbook: docs/observability/alerts.md#referralworkermissing
+        - alert: IntakeFailing
+          # A rejected report is the sender's mistake, so it does not count as a failure.
+          expr: |
+            sum(rate(grpc_server_handling_seconds_count{namespace="dev", grpc_code!~"OK|INVALID_ARGUMENT"}[2m]))
+              / sum(rate(grpc_server_handling_seconds_count{namespace="dev"}[2m])) > 0.05
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Intake fails more than 5% of the reports it receives.
+            runbook: docs/observability/alerts.md#intakefailing

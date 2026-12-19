@@ -1,0 +1,24 @@
+# Collects metrics from every Pod that has a port named "metrics": the services, Temporal and Postgres.
+# A new service needs no change here.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: platform
+spec:
+  namespaceSelector:
+    matchNames: [dev, preview, temporal]
+  selector: {}
+  podMetricsEndpoints:
+    - port: metrics
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+          targetLabel: service
+        # Temporal uses one name for all its parts, so use the part instead.
+        - sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_component]
+          regex: (frontend|history|matching|worker)
+          targetLabel: service
+          replacement: temporal-$1
+        # Postgres Pods only have the name of their cluster.
+        - sourceLabels: [__meta_kubernetes_pod_label_cnpg_io_cluster]
+          regex: (.+)
+          targetLabel: service

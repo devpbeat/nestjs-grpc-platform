@@ -18,3 +18,10 @@ metadata:
   name: temporal
   labels:
     app.kubernetes.io/part-of: paved-road
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    app.kubernetes.io/part-of: paved-road

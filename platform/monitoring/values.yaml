@@ -1,0 +1,81 @@
+# Values for kube-prometheus-stack. The chart version is pinned in scripts/deploy-monitoring.sh.
+# Only the parts this platform uses are on, to keep memory use low.
+alertmanager:
+  # Alerts show up in Prometheus. There is nobody to notify on a laptop.
+  enabled: false
+nodeExporter:
+  enabled: false
+kubeStateMetrics:
+  enabled: false
+defaultRules:
+  create: false
+# kind does not expose these parts of the control plane to Pods.
+kubeApiServer:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeScheduler:
+  enabled: false
+coreDns:
+  enabled: false
+# The kubelet reports memory and CPU per container.
+kubelet:
+  enabled: true
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 10s
+    evaluationInterval: 10s
+    retention: 2d
+    # Use every PodMonitor and PrometheusRule, not only those from this chart.
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+
+grafana:
+  admin:
+    # Created with a random password by scripts/deploy-monitoring.sh.
+    existingSecret: grafana-admin
+  defaultDashboardsEnabled: false
+  serviceMonitor:
+    enabled: false
+  sidecar:
+    datasources:
+      alertmanager:
+        enabled: false
+  grafana.ini:
+    analytics:
+      check_for_updates: false
+      check_for_plugin_updates: false
+      reporting_enabled: false
+    # Everyone can look, nobody can change anything. The dashboards live in Git.
+    auth.anonymous:
+      enabled: true
+      org_role: Viewer
+    auth:
+      disable_login_form: true
+    dashboards:
+      default_home_dashboard_path: /tmp/dashboards/referral-pipeline.json
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
