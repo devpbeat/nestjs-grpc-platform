@@ -1,0 +1,5 @@
+# The released version. CI writes this file and `make promote` proposes it. Do not edit it by hand.
+image:
+  repository: ghcr.io/devpbeat/nestjs-grpc-platform/router
+  tag: d3b5eade771af2b355148dd3270c24747639f766
+  pullPolicy: IfNotPresent
