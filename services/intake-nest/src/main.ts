@@ -1,5 +1,6 @@
 import { Client, Connection } from '@temporalio/client';
 import { createIntakeApp } from './app.js';
+import { serveMetrics } from './metrics.js';
 
 const url = process.env.INTAKE_URL ?? '0.0.0.0:50051';
 // Lazy: the service can start before Temporal does, and answers UNAVAILABLE until it is reachable.
@@ -17,4 +18,6 @@ const app = await createIntakeApp({
 // On SIGTERM, finish open requests before closing.
 app.enableShutdownHooks();
 await app.listen();
+// It must not keep the process alive once the gRPC server has stopped.
+serveMetrics(Number(process.env.METRICS_PORT ?? 9464)).unref();
 console.log(`intake listening on ${url}`);

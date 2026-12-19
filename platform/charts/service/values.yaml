@@ -22,6 +22,12 @@ service:
   # Headless: DNS returns every Pod, so gRPC clients can balance their calls.
   headless: false
 
+# Prometheus collects /metrics from every Pod that has a port named "metrics". The port is not part
+# of the Service, because only Prometheus needs it.
+metrics:
+  enabled: false
+  port: 9464
+
 # "http" calls the paths below. "grpc" calls the standard gRPC health service.
 probes:
   type: http

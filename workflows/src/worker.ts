@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { NativeConnection, Worker } from '@temporalio/worker';
+import { NativeConnection, Runtime, Worker } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { createActivities } from './activities';
 import { config } from './config';
@@ -8,6 +8,19 @@ import { TASK_QUEUE } from './types';
 
 async function main(): Promise<void> {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+  // The SDK measures workflows and activities itself. This must run before the first connection.
+  Runtime.install({
+    telemetryOptions: {
+      metrics: {
+        prometheus: {
+          bindAddress: `0.0.0.0:${process.env.METRICS_PORT ?? 9464}`,
+          countersTotalSuffix: true,
+          unitSuffix: true,
+          useSecondsForDurations: true,
+        },
+      },
+    },
+  });
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     max: 10,

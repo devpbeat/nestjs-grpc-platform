@@ -41,6 +41,12 @@ contains "replicas: 5" "replicas cannot be changed"
 contains "memory: 1Gi" "the memory limit cannot be changed"
 echo "ok   a service can override the defaults"
 
+[[ "$(render)" != *"name: metrics"* ]] || fail "the metrics port is on by default"
+output="$(render --set metrics.enabled=true --set metrics.port=9999)"
+contains "name: metrics" "there is no metrics port"
+contains 'value: "9999"' "the service is not told its metrics port"
+echo "ok   metrics are opt-in"
+
 checksum() { render "$@" | grep checksum/config; }
 [ "$(checksum)" = "$(checksum)" ] || fail "the same config gives different Pods"
 [ "$(checksum)" != "$(checksum --set config.GREETING=changed)" ] || fail "a config change does not replace the Pods"

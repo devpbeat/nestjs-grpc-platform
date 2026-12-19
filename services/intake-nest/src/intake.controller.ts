@@ -1,5 +1,5 @@
 import { status, type Metadata, type ServerUnaryCall } from '@grpc/grpc-js';
-import { Controller, Inject, Logger } from '@nestjs/common';
+import { Controller, Inject, Logger, UseInterceptors } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { WorkflowExecutionAlreadyStartedError, type Client } from '@temporalio/client';
 import {
@@ -8,6 +8,7 @@ import {
   type SubmitReportRequest,
   type SubmitReportResponse,
 } from './generated/referrals/intake/v1/intake.js';
+import { MetricsInterceptor } from './metrics.js';
 import { RouterClient } from './router.client.js';
 import { InvalidReport, validate, type ValidReport } from './validate.js';
 
@@ -22,6 +23,7 @@ const WORKFLOW_TYPE = 'importReport';
 const START_TIMEOUT_MS = 5_000;
 
 @Controller()
+@UseInterceptors(MetricsInterceptor)
 @IntakeServiceControllerMethods()
 export class IntakeController implements IntakeServiceController {
   private readonly logger = new Logger(IntakeController.name);
