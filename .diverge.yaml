@@ -1,0 +1,28 @@
+# Diverge reads this file to find which services a pull request changed (`diverge diff`).
+# scripts/preview.sh turns the answer into previews, see docs/platform/previews.md.
+version: "1"
+
+services:
+  intake:
+    entrypoint: true
+    paths:
+      - services/intake-nest
+      - proto
+    image:
+      repository: paved-road/intake
+    # Intake chooses the task queue. A preview of the worker is useless without its own intake.
+    dependsOn: [referral-worker]
+  referral-worker:
+    paths:
+      - workflows
+      - db/pipeline
+    image:
+      repository: paved-road/referral-worker
+
+defaults:
+  deploy:
+    mode: delta
+  routing:
+    mode: header
+    header_key: x-preview-env
+    baseline_namespace: dev

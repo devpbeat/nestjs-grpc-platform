@@ -7,7 +7,10 @@ metadata:
 spec:
   namespaceSelector:
     matchNames: [dev, preview, temporal]
-  selector: {}
+  selector:
+    matchExpressions:
+      # Previews of pull requests run in dev. Their errors must not count as errors of dev.
+      - {key: divergedev.com/environment, operator: DoesNotExist}
   podMetricsEndpoints:
     - port: metrics
       relabelings:

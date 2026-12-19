@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring analytics grafana demo demo-public demo-retry demo-failures data contracts generate migrations migrate promote test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-tracing test-analytics test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring analytics grafana demo demo-public demo-retry demo-failures previews previews-uninstall preview preview-delete previews-sync previews-demo data contracts generate migrations migrate promote test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-tracing test-analytics test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
@@ -89,6 +89,24 @@ demo-retry: require-kubectl ## Fail a step, kill the worker and watch the workfl
 demo-failures: require-kubectl ## Show failing probes and an out-of-memory kill
 	@./scripts/demo-failures.sh
 
+previews: require-kubectl require-helm ## Install Diverge and a gateway, for previews of pull requests
+	@./scripts/install-diverge.sh
+
+previews-uninstall: require-kubectl require-helm ## Remove every preview, Diverge and the gateway
+	@./scripts/install-diverge.sh --uninstall
+
+preview: require-docker require-kind require-kubectl require-node ## Preview a pull request next to dev: make preview PR=number
+	@./scripts/preview.sh create "$$PR"
+
+preview-delete: require-kubectl ## Remove a preview: make preview-delete PR=number
+	@./scripts/preview.sh delete "$$PR"
+
+previews-sync: require-kubectl require-node ## Remove the previews of closed pull requests
+	@./scripts/preview.sh sync
+
+previews-demo: require-docker require-kind require-kubectl require-grpcurl ## Run two previews at once, check that they are isolated and remove them
+	@./scripts/demo-previews.sh
+
 data: ## Generate synthetic patients in data/output
 	@./data/generate.sh
 
@@ -111,6 +129,7 @@ test: require-node require-kubectl require-go require-helm require-jq ## Run rep
 	@./tests/repo_test.sh
 	@./tests/charts_test.sh
 	@./tests/images_test.sh
+	@./tests/previews_test.sh
 	@./scripts/test-services.sh
 
 test-cluster: require-kind require-kubectl ## Create and delete a throwaway cluster to test up and down
