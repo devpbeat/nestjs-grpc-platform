@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring analytics grafana demo demo-public demo-retry demo-failures previews previews-uninstall preview preview-delete previews-sync previews-demo data contracts generate migrations migrate promote test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-tracing test-analytics test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring analytics grafana demo demo-public demo-retry demo-failures previews previews-uninstall preview preview-delete previews-sync previews-demo data contracts generate migrations migrate promote argocd argocd-ui argocd-remove pause resume test test-argocd test-argocd-remove test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-tracing test-analytics test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
@@ -125,12 +125,37 @@ migrate: require-kubectl ## Apply the pipeline migrations
 promote: require-gh require-jq ## Open a pull request that releases the images CI published last
 	@./scripts/promote.sh
 
+argocd: require-kubectl require-helm ## Install Argo CD and let it manage the cluster from Git
+	@./scripts/deploy-argocd.sh
+
+argocd-ui: require-kubectl ## Open the Argo CD UI on http://localhost:8090
+	@echo "Argo CD: http://localhost:8090 (press Ctrl+C to stop)"
+	@$(KUBECTL) -n argocd port-forward service/argocd-server 8090:80 >/dev/null
+
+argocd-remove: require-kubectl require-helm require-jq ## Remove Argo CD and keep everything it managed running
+	@./scripts/remove-argocd.sh
+
+pause: require-kubectl ## Stop Argo CD from undoing your changes: make pause APP=name
+	@$(KUBECTL) -n argocd annotate --overwrite application "$(APP)" argocd.argoproj.io/skip-reconcile=true
+
+resume: require-kubectl ## Let Argo CD manage every application again
+	@$(KUBECTL) -n argocd annotate --overwrite application --all \
+		argocd.argoproj.io/skip-reconcile- argocd.argoproj.io/refresh=normal >/dev/null
+	@echo "Argo CD manages every application again"
+
 test: require-node require-kubectl require-go require-helm require-jq ## Run repository checks and unit tests
 	@./tests/repo_test.sh
 	@./tests/charts_test.sh
 	@./tests/images_test.sh
 	@./tests/previews_test.sh
+	@./tests/gitops_test.sh
 	@./scripts/test-services.sh
+
+test-argocd: require-kubectl ## Check that Argo CD follows Git and undoes manual changes
+	@./tests/argocd_test.sh
+
+test-argocd-remove: require-kubectl require-jq ## Remove Argo CD and check that local deploys work again
+	@./tests/argocd_remove_test.sh
 
 test-cluster: require-kind require-kubectl ## Create and delete a throwaway cluster to test up and down
 	@./tests/cluster_test.sh

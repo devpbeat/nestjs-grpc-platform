@@ -75,6 +75,9 @@ The tools look for folders and files, so there is no list to extend and no workf
 | `db/*/` | `make migrations` |
 | A Pod port named `metrics` | Prometheus |
 
+The one exception is deliberate: whether [Argo CD](gitops.md#add-a-service) runs the service in the
+cluster. That is one line, added after the first release.
+
 This also works for a service written by hand, in any language the test step knows.
 
 ## When the template changes

@@ -1,0 +1,86 @@
+{{- define "syncPolicy" }}
+  syncPolicy:
+    automated:
+      # Puts back what somebody changed by hand.
+      selfHeal: true
+      prune: {{ .prune }}
+    retry:
+      limit: 5
+{{- end }}
+{{- /* No application has the resources finalizer, so deleting one never deletes what it manages. */}}
+{{- $platform := .Values.platform }}
+{{- range .Values.services }}
+  {{- if .database }}
+    {{- $migrations := dict "name" (printf "%s-migrations" .database) "namespace" "dev" "wave" (sub .wave 1)
+      "path" (printf "db/%s/k8s/overlays/dev" .database) }}
+    {{- $platform = append $platform $migrations }}
+  {{- end }}
+{{- end }}
+{{- range $platform }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .name }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ .wave | quote }}
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .namespace }}
+  sources:
+    {{- if .chart }}
+    - repoURL: {{ .chart.repository }}
+      chart: {{ .chart.name }}
+      targetRevision: {{ .chart.version }}
+      helm:
+        releaseName: {{ .name }}
+        {{- if .skipCrds }}
+        skipCrds: true
+        {{- end }}
+        valueFiles:
+          - $git/{{ .values }}
+    - repoURL: {{ $.Values.repository }}
+      targetRevision: {{ $.Values.revision }}
+      ref: git
+    {{- else }}
+    - repoURL: {{ $.Values.repository }}
+      targetRevision: {{ $.Values.revision }}
+      path: {{ .path }}
+      {{- with .include }}
+      directory:
+        include: {{ . | quote }}
+      {{- end }}
+    {{- end }}
+  {{- include "syncPolicy" (dict "prune" false) }}
+{{- end }}
+{{- range .Values.services }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .name }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ .wave | quote }}
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev
+  sources:
+    - repoURL: {{ $.Values.repository }}
+      targetRevision: {{ $.Values.revision }}
+      path: platform/charts/service
+      helm:
+        releaseName: {{ .name }}
+        # Not every service has settings for one environment only.
+        ignoreMissingValueFiles: true
+        valueFiles:
+          - /{{ .folder }}/deploy/values.yaml
+          - /{{ .folder }}/deploy/values-dev.yaml
+          - /{{ .folder }}/deploy/image.yaml
+  {{- include "syncPolicy" (dict "prune" true) }}
+{{- end }}

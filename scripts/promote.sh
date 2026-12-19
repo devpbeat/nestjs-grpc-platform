@@ -26,7 +26,7 @@ while read -r file; do
   if ! curl -fsS -o /dev/null -H "Authorization: Bearer $token" \
     -H 'Accept: application/vnd.oci.image.index.v1+json' "https://ghcr.io/v2/$path/manifests/$tag" 2>/dev/null; then
     echo "$image:$tag cannot be pulled without a login." >&2
-    echo "Make the package public once, in its settings on GitHub, then try again." >&2
+    echo "Check that the package is public, in its settings on GitHub, then try again." >&2
     exit 1
   fi
   rows+="| ${image##*/} | ${old:-none} | $tag |"$'\n'
