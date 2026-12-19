@@ -17,7 +17,7 @@
       "id": 1,
       "type": "table",
       "title": "Latest reports",
-      "description": "Select a trace ID to open it below.",
+      "description": "Select a trace ID to open it below. The search returns the name and the duration of one span, not of the whole trace, so both are hidden.",
       "datasource": {"type": "jaeger", "uid": "jaeger"},
       "gridPos": {"x": 0, "y": 0, "w": 24, "h": 7},
       "targets": [
@@ -38,6 +38,10 @@
             "properties": [
               {"id": "links", "value": [{"title": "Open this trace", "url": "/d/traces?var-trace=${__value.raw}&${__url_time_range}"}]}
             ]
+          },
+          {
+            "matcher": {"id": "byRegexp", "options": "traceName|duration"},
+            "properties": [{"id": "custom.hidden", "value": true}]
           }
         ]
       },
