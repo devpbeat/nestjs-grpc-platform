@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake referral review monitoring grafana demo demo-public demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-worker test-review test-intake test-contracts test-migrations test-migrate test-data require-%
+.PHONY: help up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring grafana demo demo-public demo-retry demo-failures data contracts generate migrations migrate test test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
@@ -60,6 +60,13 @@ router: require-docker require-kind require-kubectl require-helm ## Build and de
 
 intake: require-docker require-kind require-kubectl require-helm ## Build and deploy the gRPC intake service (run make temporal first)
 	@./scripts/deploy-service.sh intake services/intake-nest
+
+# "$$name" comes from the environment, where make puts it. The shell never interprets its content.
+deploy: require-docker require-kind require-kubectl require-helm ## Build and deploy any service: make deploy name=notifier
+	@./scripts/deploy.sh "$$name"
+
+new-service: require-node ## Create a service from the template: make new-service name=notifier
+	@node scripts/new-service.mjs "$$name"
 
 referral: require-kubectl ## Send one synthetic report through the pipeline
 	@$(KUBECTL) -n $(ENVIRONMENT) exec deployment/referral-worker -- node dist/submit.js
@@ -134,6 +141,9 @@ test-migrations: require-docker ## Check that unsafe migrations are rejected
 
 test-migrate: require-kubectl require-docker ## Break and repair a migration on a throwaway database
 	@./tests/migrate_test.sh
+
+test-scaffold: require-docker require-node require-buf require-go require-kubectl require-helm ## Create a service in a copy of the repository and run every check on it
+	@./tests/scaffold_test.sh
 
 test-data: ## Check that synthetic data is repeatable
 	@./tests/data_test.sh

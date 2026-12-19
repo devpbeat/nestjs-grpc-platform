@@ -1,0 +1,8 @@
+# Tells Kustomize that this field holds a ConfigMap name, so it adds the content hash there too.
+# A new migration then changes the resource itself, and waiting for it cannot return too early.
+nameReference:
+  - kind: ConfigMap
+    version: v1
+    fieldSpecs:
+      - kind: AtlasMigration
+        path: spec/dir/configMapRef/name

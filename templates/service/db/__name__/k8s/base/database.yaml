@@ -1,0 +1,10 @@
+# The service's own database in the shared Postgres cluster.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: __name__
+spec:
+  cluster:
+    name: postgres
+  name: __name__
+  owner: app

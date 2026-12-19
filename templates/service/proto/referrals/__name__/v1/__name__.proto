@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package referrals.__name__.v1;
+
+// __Name__Service is a starting point. Replace Ping with the first real method.
+service __Name__Service {
+  // Ping returns the message it receives.
+  rpc Ping(PingRequest) returns (PingResponse);
+}
+
+// PingRequest carries the message to return.
+message PingRequest {
+  // Any text. Required.
+  string message = 1;
+}
+
+// PingResponse carries the received message.
+message PingResponse {
+  // The text from the request.
+  string message = 1;
+}

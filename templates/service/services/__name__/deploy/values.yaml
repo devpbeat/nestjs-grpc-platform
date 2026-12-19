@@ -1,0 +1,17 @@
+image:
+  repository: paved-road/__name__
+port:
+  name: grpc
+  number: 50051
+service:
+  port: 50051
+metrics:
+  enabled: true
+probes:
+  type: grpc
+resources:
+  requests:
+    cpu: 50m
+    memory: 96Mi
+  limits:
+    memory: 256Mi
