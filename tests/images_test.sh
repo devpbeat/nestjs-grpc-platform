@@ -73,7 +73,7 @@ promote() { PATH="$work/bin:$PATH" ./scripts/promote.sh 2>&1; }
 git checkout --quiet --force main
 touch "$work/private"
 if output="$(promote)"; then fail "an image that nobody can pull was promoted"; fi
-[[ "$output" == *"Make the package public"* ]] || fail "unexpected error: $output"
+[[ "$output" == *"Check that the package is public"* ]] || fail "unexpected error: $output"
 echo "ok   rejected: an image that cannot be pulled without a login"
 rm "$work/private"
 promote >/dev/null

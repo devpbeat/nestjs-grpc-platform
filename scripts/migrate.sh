@@ -4,8 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/environment.sh
+source scripts/argocd.sh
 database="${1:-pipeline}"
 
+pause_sync "$database-migrations" || true
 "${kubectl[@]}" apply -k "db/$database/k8s/overlays/$environment"
 if ! "${kubectl[@]}" wait --for=condition=Ready "atlasmigration/$database" --timeout=90s >/dev/null 2>&1; then
   echo "The migration failed:" >&2

@@ -1,0 +1,81 @@
+# Values for the Argo CD chart. The chart version is pinned in scripts/deploy-argocd.sh.
+# Only the parts this platform uses are on, to keep memory use low.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 0
+
+configs:
+  cm:
+    # Everyone can look, nobody can change anything. Changes go through Git.
+    admin.enabled: false
+    users.anonymous.enabled: true
+    # Makes the sync waves in apps/values.yaml wait: an application only counts as healthy when its Pods
+    # are, and when it has applied the version in Git. Argo CD has no such check of its own.
+    resource.customizations.health.argoproj.io_Application: |
+      hs = { status = "Progressing", message = "Waiting for the first sync" }
+      if obj.status ~= nil and obj.status.health ~= nil and obj.status.health.status ~= nil then
+        hs.status = obj.status.health.status
+        hs.message = obj.status.health.message or ""
+        if hs.status == "Healthy" and (obj.status.sync == nil or obj.status.sync.status ~= "Synced") then
+          hs.status = "Progressing"
+          hs.message = "Not in sync with Git yet"
+        end
+      end
+      return hs
+  rbac:
+    policy.default: role:readonly
+  params:
+    # The UI is only reachable through a port-forward, which Kubernetes already encrypts.
+    server.insecure: true
+    # Rendering one chart at a time keeps the memory of the repo server low.
+    reposerver.parallelism.limit: 1
+    # The defaults are for hundreds of applications.
+    controller.status.processors: 2
+    controller.operation.processors: 2
+    controller.kubectl.parallelism.limit: 2
+
+controller:
+  env:
+    # Frees memory before the limit is reached, instead of being killed.
+    - name: GOMEMLIMIT
+      value: 400MiB
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+repoServer:
+  # Rendering a chart on a busy laptop can take longer than the default of 1 second.
+  livenessProbe:
+    timeoutSeconds: 10
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 384Mi
+server:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      memory: 256Mi
+redis:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 16Mi
+    limits:
+      memory: 128Mi
+redisSecretInit:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi

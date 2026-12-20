@@ -1,7 +1,8 @@
 # Publishing images
 
 A merge to `main` builds an image of every changed service. Nothing is released yet: `make promote`
-opens a pull request with the new versions, and merging that pull request is the release.
+opens a pull request with the new versions, and merging that pull request is the release. With
+[Argo CD](gitops.md), the cluster then picks it up.
 
 ```
 merge a change → CI tests, builds and pushes → branch "image-tags" → make promote → review and merge
@@ -54,9 +55,10 @@ No workflow change is needed. CI finds every folder in `services/` that has:
 - a `deploy/values.yaml` with `repository: paved-road/<name>`
 - optionally `deploy/build-args`, with extra `docker build` arguments, one per line
 
-GitHub creates every new package as private. After the first publish, make it public once: open the
-package on GitHub, then **Package settings**, **Change visibility**. Until then `make promote` stops
-and names the package, because the cluster pulls images without a password.
+The package of a new service is public from the start, because the repository is. The cluster pulls
+images without a password, so `make promote` checks that this works and names any image it cannot read.
+
+After the first release, [add the service to Argo CD](gitops.md#add-a-service).
 
 ## Why CI does not open the pull request itself
 
