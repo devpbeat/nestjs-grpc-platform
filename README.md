@@ -4,45 +4,26 @@ A local-first platform that runs a synthetic oncology referral pipeline on Kuber
 a platform team can give developers a paved road: self-service commands, typed contracts, guardrails
 in CI and GitOps deployments.
 
-**Status:** in progress. The pipeline runs end to end on a local cluster, with live metrics. Most of its
-steps are stubs. GitOps and per-PR previews come next.
+All data is synthetic. Everything runs on a laptop with free tools. The pipeline itself is real, but most
+of its steps are [stubs](docs/temporal/pipeline.md), because the platform is the subject.
 
-All data is synthetic. The project runs on a laptop with free tools.
+![One report in the Temporal Web UI, its trace, the results by primary site and the live dashboard](docs/demo.gif)
 
-## Quick path
+## Quickstart
 
-You need Docker, [kind](https://kind.sigs.k8s.io/), `kubectl`, [Helm](https://helm.sh/) and
-Node.js 24 or newer. Running the tests also needs Go.
+You need Docker with at least 8 GB of memory, [kind](https://kind.sigs.k8s.io/), `kubectl`,
+[Helm](https://helm.sh/) and Node.js 24 or newer.
 
 ```bash
-cp .env.example .env
-make up      # create the cluster with the dev and preview namespaces
-make postgres  # install the database operators and create a database
-make hello   # build and deploy the hello service
-make hello ENVIRONMENT=preview   # same service, preview settings (needs its own postgres)
-make temporal     # install Temporal
-make worker       # build and deploy the pipeline worker
-make router       # build and deploy the Go service that picks a navigator team
-make intake       # build and deploy the gRPC service that receives reports
-make referral     # send one synthetic report through the pipeline
-make monitoring   # install Prometheus and Grafana
-make grafana      # open the live dashboard on http://localhost:3300
-make analytics    # add a dashboard with volume and time to navigation
-make promote      # open a pull request that releases the images CI published
-make demo         # send synthetic traffic and watch it on the dashboard
-make demo-retry   # break a step, delete the worker and watch it recover
-make temporal-ui  # open its Web UI on http://localhost:8233
-make new-service name=notifier   # create a service from the template
-make deploy name=notifier        # build it and run it in dev
-make jobs    # run a one-off Job and install a nightly CronJob
-make contracts   # check the Protobuf contracts (needs buf)
-make migrations  # check the database migrations for unsafe changes
-make data    # generate about 200 synthetic patients (needs Java 17 or newer)
-make help    # list every command
-make down    # delete the cluster
+make quickstart   # create the cluster, install everything and send one report (about 5 minutes)
+make demo         # send traffic and watch it on http://localhost:3300
+make down         # delete the cluster
 ```
 
-## The pipeline
+Each step also has its own command, such as `make postgres` or `make temporal`. `make help` lists all of
+them. The cluster uses about 4 GB of memory.
+
+## How it works
 
 A pathology report arrives over gRPC and starts a Temporal workflow:
 
@@ -50,32 +31,63 @@ A pathology report arrives over gRPC and starts a Temporal workflow:
 upload → map → validate → match patient → commit → reconcile → notify navigator
 ```
 
+```mermaid
+flowchart LR
+  sender([Sender]) -- gRPC --> intake[intake<br/>NestJS]
+  intake -- "gRPC: which team?" --> router[router<br/>Go]
+  intake -- starts a workflow --> temporal[Temporal]
+  temporal <-- "tasks" --> worker[referral-worker<br/>TypeScript]
+  worker -- saves the result --> postgres[(Postgres)]
+  person([Reviewer]) -. "decides uncertain matches" .-> temporal
+```
+
 Failed steps are retried without losing progress, even if the worker is deleted halfway. Uncertain
-patient matches [wait for a person](docs/temporal/human-review.md) to decide.
+patient matches [wait for a person](docs/temporal/human-review.md) to decide. Run `make demo-retry` to
+see a recovery, or read [how retries work](docs/temporal/retries.md).
 
-![Temporal Web UI showing a failing step being retried until the workflow completes](docs/temporal/retry.gif)
+## How a change reaches the cluster
 
-Run `make demo-retry` to see it yourself, or read [how retries work](docs/temporal/retries.md).
+```mermaid
+flowchart LR
+  pr([Pull request]) --> ci[CI<br/>tests, buf and Atlas checks]
+  pr -. "make preview" .-> preview[Preview next to dev<br/>Diverge]
+  ci -- merge --> images[(Images on GHCR)]
+  images -- "make promote:<br/>a second pull request" --> main[(main branch)]
+  main -- "pulled by" --> argocd[Argo CD]
+  argocd --> services[Services]
+  argocd --> migrations[Migrations<br/>Atlas operator]
+  argocd --> platform[Temporal, Postgres,<br/>monitoring]
+```
 
-## Try a pull request before merging it
-
-`make preview PR=7` runs the services that a pull request changed next to dev. Calls with the header
-`x-preview-env: pr-7` reach them, every other call reaches dev. See [previews](docs/platform/previews.md).
+| You want to | Command | Guide |
+|---|---|---|
+| Create a service that passes CI from the start | `make new-service name=notifier` | [New service](docs/platform/new-service.md) |
+| Run your working copy | `make deploy name=notifier` | [Shared chart](docs/platform/service-chart.md) |
+| Try a pull request next to dev, before merging | `make previews`, then `make preview PR=7` | [Previews](docs/platform/previews.md) |
+| Release what CI built | `make promote` | [Publishing](docs/platform/publishing.md) |
+| Let the cluster follow Git | `make argocd` | [GitOps](docs/platform/gitops.md) |
+| Catch an unsafe schema change | `make migrations` | [Migrations](docs/database/migrations.md) |
+| Catch a breaking contract change | `make contracts` | [Contracts](docs/contracts/protobuf.md) |
 
 ## Is it healthy?
 
-`make demo` sends synthetic traffic and shows it live. To let someone else watch, see
-[the live demo](docs/observability/demo.md).
+| Question | Where to look |
+|---|---|
+| Does the pipeline work? | [Dashboard](docs/observability/dashboard.md): `make grafana` |
+| What should I do about this alert? | [Alerts](docs/observability/alerts.md) |
+| What happened to this one report? | [Trace](docs/observability/tracing.md), from the gRPC call to the last step |
+| How many referrals arrive, and how fast? | [Results](docs/observability/analytics.md): `make analytics` |
 
-`make grafana` opens [one dashboard](docs/observability/dashboard.md) for the whole pipeline: reports
-received and finished, errors, retries and waiting time. Each alert says
-[what to do](docs/observability/alerts.md).
+To let someone else watch, see [the live demo](docs/observability/demo.md).
 
-For one report, a [trace](docs/observability/tracing.md) shows every step with its duration, from the gRPC
-call through the workflow to the last activity.
+## New to Kubernetes?
 
-`make analytics` adds a second one with [results](docs/observability/analytics.md): how many referrals
-arrive for each primary site, and how long until a navigator knows about them.
+These guides explain one thing each, with commands to try:
+[Deployments, Services, ConfigMaps and Secrets](docs/kubernetes/hello-service.md),
+[probes and limits](docs/kubernetes/health-and-resources.md),
+[Postgres with an operator](docs/kubernetes/postgres.md),
+[Jobs and CronJobs](docs/kubernetes/jobs.md) and
+[environments with Kustomize](docs/kubernetes/environments.md).
 
 ## Repository layout
 
@@ -86,7 +98,7 @@ arrive for each primary site, and how long until a navigator knows about them.
 | `workflows/` | Temporal worker |
 | `db/` | [Atlas migrations](docs/database/migrations.md) |
 | `.github/` | CI, including [image publishing](docs/platform/publishing.md) |
-| `platform/` | Cluster config, the [shared Helm chart](docs/platform/service-chart.md), [monitoring](docs/observability/dashboard.md), Argo CD and previews |
+| `platform/` | Cluster config, the [shared Helm chart](docs/platform/service-chart.md), [monitoring](docs/observability/dashboard.md), [Argo CD](docs/platform/gitops.md) and [previews](docs/platform/previews.md) |
 | `templates/` | [Template for new services](docs/platform/new-service.md) |
 | `data/` | Synthetic data scripts |
 | `docs/adr/` | Architecture Decision Records |
@@ -163,4 +175,4 @@ arrive for each primary site, and how long until a navigator knows about them.
 ### M9: Paved road
 
 - [x] [#32](https://github.com/devpbeat/nestjs-grpc-platform/issues/32) `make new-service` scaffolding
-- [ ] [#33](https://github.com/devpbeat/nestjs-grpc-platform/issues/33) README: architecture, quickstart and demo
+- [x] [#33](https://github.com/devpbeat/nestjs-grpc-platform/issues/33) README: architecture, quickstart and demo
