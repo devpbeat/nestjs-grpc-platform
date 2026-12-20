@@ -1,5 +1,5 @@
 # The released version. CI writes this file and `make promote` proposes it. Do not edit it by hand.
 image:
   repository: ghcr.io/devpbeat/nestjs-grpc-platform/referral-worker
-  tag: d3b5eade771af2b355148dd3270c24747639f766
+  tag: 96a9a364b2ff5e992d060b4b395a1e0ff2b46e5e
   pullPolicy: IfNotPresent
