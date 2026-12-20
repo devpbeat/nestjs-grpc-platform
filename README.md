@@ -90,6 +90,7 @@ arrive for each primary site, and how long until a navigator knows about them.
 - [ADR 0001: Use Temporal instead of a task chain](docs/adr/0001-temporal-over-task-chain.md)
 - [ADR 0002: Use gRPC and Protobuf between internal services](docs/adr/0002-grpc-for-internal-services.md)
 - [ADR 0003: Manage the schema with Atlas instead of Liquibase](docs/adr/0003-atlas-for-schema-changes.md)
+- [ADR 0004: Keep analytics in Postgres until a signal says otherwise](docs/adr/0004-when-an-olap-engine-is-worth-it.md)
 
 ## Roadmap
 
@@ -149,7 +150,7 @@ arrive for each primary site, and how long until a navigator knows about them.
 ### M8: Analytics (optional)
 
 - [x] [#30](https://github.com/devpbeat/nestjs-grpc-platform/issues/30) Pipeline aggregates
-- [ ] [#31](https://github.com/devpbeat/nestjs-grpc-platform/issues/31) ADR: When an OLAP engine is worth it
+- [x] [#31](https://github.com/devpbeat/nestjs-grpc-platform/issues/31) ADR: When an OLAP engine is worth it
 
 ### M9: Paved road
 
