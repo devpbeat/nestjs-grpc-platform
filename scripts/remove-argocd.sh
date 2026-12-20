@@ -9,15 +9,20 @@ kubectl=(kubectl --context "$context")
 
 # Kubernetes remembers which program set each field, and Helm refuses to change a field that another
 # program set. So remove Argo CD from that record. Nothing restarts, because no setting changes.
+# Objects from chart hooks also carry a finalizer that only Argo CD clears. Left behind, it would keep
+# them from ever being deleted.
 # This looks at every object instead of asking Argo CD, so it also repairs a half-removed installation.
 "${kubectl[@]}" api-resources --verbs=list,patch --output=name | grep -v '\.argoproj\.io$' |
   while read -r kind; do
-    "${kubectl[@]}" get "$kind" --all-namespaces --show-managed-fields -o json </dev/null 2>/dev/null |
-      jq -c --arg kind "$kind" '.items[] | select(any(.metadata.managedFields[]?; .manager == "argocd-controller"))
+    # Some kinds cannot be read this way. Argo CD does not manage those.
+    { "${kubectl[@]}" get "$kind" --all-namespaces --show-managed-fields -o json </dev/null 2>/dev/null || true; } |
+      jq -c --arg kind "$kind" '.items[] | select(any(.metadata.managedFields[]?; .manager == "argocd-controller")
+            or any(.metadata.finalizers[]?; startswith("argocd.argoproj.io/")))
         | {kind: $kind, name: .metadata.name, namespace: (.metadata.namespace // "default"), patch: {metadata: {
             resourceVersion: .metadata.resourceVersion,
+            finalizers: [.metadata.finalizers[]? | select(startswith("argocd.argoproj.io/") | not)],
             annotations: {"argocd.argoproj.io/tracking-id": null},
-            managedFields: [.metadata.managedFields[] | select(.manager != "argocd-controller")]}}}' || true
+            managedFields: [.metadata.managedFields[]? | select(.manager != "argocd-controller")]}}}'
   done |
   while read -r object; do
     field() { jq -r ".$1" <<<"$object"; }

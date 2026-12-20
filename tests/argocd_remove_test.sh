@@ -18,8 +18,9 @@ before="$(pods)"
 [ "$(pods)" = "$before" ] || fail "removing Argo CD replaced Pods"
 echo "ok   everything keeps running"
 
-left="$("${kubectl[@]}" get deployments,statefulsets,services,configmaps -A -o json --show-managed-fields |
-  jq -r '.items[] | select(any(.metadata.managedFields[]?; .manager == "argocd-controller")) | .metadata.name')"
+left="$("${kubectl[@]}" get deployments,statefulsets,services,configmaps,serviceaccounts,roles,clusterroles,jobs -A -o json --show-managed-fields |
+  jq -r '.items[] | select(any(.metadata.managedFields[]?; .manager == "argocd-controller")
+      or any(.metadata.finalizers[]?; startswith("argocd.argoproj.io/"))) | .metadata.name')"
 [ -z "$left" ] || fail "Argo CD still owns: $left"
 echo "ok   Argo CD owns nothing any more"
 
