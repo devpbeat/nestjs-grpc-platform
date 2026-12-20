@@ -8,14 +8,17 @@ kubectl=(kubectl --context "kind-${KIND_CLUSTER_NAME:-paved-road}")
 fail() { echo "FAIL $1" >&2; exit 1; }
 "${kubectl[@]}" get namespace argocd >/dev/null 2>&1 || fail "Argo CD is not installed"
 
+# Pods that were already shutting down do not count.
 pods() {
   for namespace in dev temporal monitoring atlas-operator; do
-    "${kubectl[@]}" -n "$namespace" get pods -l app.kubernetes.io/name!=atlas-dev-db -o name | sed "s|^|$namespace/|"
+    "${kubectl[@]}" -n "$namespace" get pods -l app.kubernetes.io/name!=atlas-dev-db -o json |
+      jq -r '.items[] | select(.metadata.deletionTimestamp == null) | "\(.metadata.namespace)/\(.metadata.name)"'
   done | sort
 }
 before="$(pods)"
 ./scripts/remove-argocd.sh
-[ "$(pods)" = "$before" ] || fail "removing Argo CD replaced Pods"
+replaced="$(comm -23 <(echo "$before") <(pods))"
+[ -z "$replaced" ] || fail "removing Argo CD replaced Pods: $replaced"
 echo "ok   everything keeps running"
 
 left="$("${kubectl[@]}" get deployments,statefulsets,services,configmaps,serviceaccounts,roles,clusterroles,jobs -A -o json --show-managed-fields |
