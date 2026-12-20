@@ -9,6 +9,7 @@
   "refresh": "10s",
   "time": {"from": "now-15m", "to": "now"},
   "timezone": "browser",
+  "links": [{"title": "Traces", "type": "link", "icon": "external link", "url": "/d/traces"}],
   "templating": {
     "list": [
       {

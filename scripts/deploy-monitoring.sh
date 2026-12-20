@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs Prometheus and Grafana, then loads the dashboards and alerts from Git.
+# Installs Prometheus, Grafana and Jaeger, then loads the dashboards and alerts from Git.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,4 +17,5 @@ helm upgrade --install monitoring kube-prometheus-stack \
   --kube-context "$context" --namespace monitoring \
   --values platform/monitoring/values.yaml --wait --timeout 10m >/dev/null
 "${kubectl[@]}" apply -k platform/monitoring
+"${kubectl[@]}" rollout status deployment/jaeger --timeout=180s >/dev/null
 echo "Monitoring is ready. Open Grafana with: make grafana"

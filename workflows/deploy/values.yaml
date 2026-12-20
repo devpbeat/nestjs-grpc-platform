@@ -13,6 +13,7 @@ probes:
 drainSeconds: 0
 config:
   TEMPORAL_ADDRESS: temporal-frontend.temporal:7233
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger.monitoring:4318
 env:
   - name: PGUSER
     valueFrom:

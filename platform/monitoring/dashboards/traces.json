@@ -1,0 +1,61 @@
+{
+  "uid": "traces",
+  "title": "Traces",
+  "description": "Synthetic data only.",
+  "tags": ["paved-road"],
+  "editable": false,
+  "schemaVersion": 39,
+  "refresh": "",
+  "time": {"from": "now-15m", "to": "now"},
+  "timezone": "browser",
+  "links": [{"title": "Referral pipeline", "type": "link", "icon": "external link", "url": "/d/referral-pipeline"}],
+  "templating": {
+    "list": [{"name": "trace", "label": "Trace ID", "type": "textbox", "query": "", "current": {"text": "", "value": ""}}]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Latest reports",
+      "description": "Select a trace ID to open it below. The search returns the name and the duration of one span, not of the whole trace, so both are hidden.",
+      "datasource": {"type": "jaeger", "uid": "jaeger"},
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 7},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "jaeger", "uid": "jaeger"},
+          "queryType": "search",
+          "service": "intake",
+          "operation": "referrals.intake.v1.IntakeService/SubmitReport",
+          "limit": 20
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "traceID"},
+            "properties": [
+              {"id": "links", "value": [{"title": "Open this trace", "url": "/d/traces?var-trace=${__value.raw}&${__url_time_range}"}]}
+            ]
+          },
+          {
+            "matcher": {"id": "byRegexp", "options": "traceName|duration"},
+            "properties": [{"id": "custom.hidden", "value": true}]
+          }
+        ]
+      },
+      "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "Start time", "desc": true}]}
+    },
+    {
+      "id": 2,
+      "type": "traces",
+      "title": "One report, from request to notification",
+      "datasource": {"type": "jaeger", "uid": "jaeger"},
+      "gridPos": {"x": 0, "y": 7, "w": 24, "h": 22},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "jaeger", "uid": "jaeger"}, "query": "${trace}"}
+      ]
+    }
+  ]
+}

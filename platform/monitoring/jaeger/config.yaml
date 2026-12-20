@@ -1,0 +1,33 @@
+# Jaeger is built on the OpenTelemetry Collector, so this is a Collector configuration.
+service:
+  extensions: [jaeger_storage, jaeger_query, healthcheckv2]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [jaeger_storage_exporter]
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  jaeger_storage_exporter:
+    trace_storage: memory
+
+extensions:
+  healthcheckv2:
+    use_v2: true
+    http:
+      endpoint: 0.0.0.0:13133
+  jaeger_storage:
+    backends:
+      memory:
+        memory:
+          # A new trace replaces the oldest one. The demo fills this in about half an hour.
+          max_traces: 2000
+  # Grafana reads from here. Receiving spans is on another port, so a data source cannot write.
+  jaeger_query:
+    storage:
+      traces: memory

@@ -54,6 +54,13 @@ grafana:
     # Created with a random password by scripts/deploy-monitoring.sh.
     existingSecret: grafana-admin
   defaultDashboardsEnabled: false
+  additionalDataSources:
+    # Visitors can send any request to this address, so it must be the port that only reads.
+    - name: Jaeger
+      uid: jaeger
+      type: jaeger
+      access: proxy
+      url: http://jaeger.monitoring:16686
   serviceMonitor:
     enabled: false
   sidecar:

@@ -9,6 +9,8 @@ service:
   headless: true
 probes:
   type: grpc
+config:
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger.monitoring:4318
 resources:
   requests:
     cpu: 10m

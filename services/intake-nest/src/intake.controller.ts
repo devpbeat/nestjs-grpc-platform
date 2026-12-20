@@ -8,6 +8,7 @@ import {
   type SubmitReportRequest,
   type SubmitReportResponse,
 } from './generated/referrals/intake/v1/intake.js';
+import { TracingInterceptor } from './grpc-tracing.js';
 import { MetricsInterceptor } from './metrics.js';
 import { RouterClient } from './router.client.js';
 import { InvalidReport, validate, type ValidReport } from './validate.js';
@@ -23,7 +24,7 @@ const WORKFLOW_TYPE = 'importReport';
 const START_TIMEOUT_MS = 5_000;
 
 @Controller()
-@UseInterceptors(MetricsInterceptor)
+@UseInterceptors(MetricsInterceptor, TracingInterceptor)
 @IntakeServiceControllerMethods()
 export class IntakeController implements IntakeServiceController {
   private readonly logger = new Logger(IntakeController.name);

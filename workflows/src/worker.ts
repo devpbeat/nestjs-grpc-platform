@@ -4,7 +4,9 @@ import { Pool } from 'pg';
 import { createActivities } from './activities';
 import { config } from './config';
 import { createReferralStore } from './referral-store';
+import { startTracing } from './tracing';
 import { TASK_QUEUE } from './types';
+import { tracingOptions } from './worker-tracing';
 
 /** In seconds. */
 const LATENCY_BUCKETS = [0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 5, 10, 60];
@@ -29,6 +31,7 @@ async function main(): Promise<void> {
       },
     },
   });
+  const tracing = startTracing('referral-worker');
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     max: 10,
@@ -47,6 +50,7 @@ async function main(): Promise<void> {
       activities: createActivities(createReferralStore(pool)),
       // On SIGTERM, stop taking tasks and give running activities this long to finish.
       shutdownGraceTime: '20 seconds',
+      ...(tracing && tracingOptions(tracing)),
     });
     // Readiness: healthy only while the worker is polling for tasks.
     const health = createServer((_request, response) => {
@@ -60,6 +64,7 @@ async function main(): Promise<void> {
   } finally {
     await connection.close();
     await pool.end();
+    await tracing?.stop();
   }
 }
 

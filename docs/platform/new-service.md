@@ -44,6 +44,8 @@ anything is written. If writing fails halfway, the files written so far are remo
 3. Replace the example table. Until the first merge you may edit that file. Update the checksums
    [as described here](../database/migrations.md#add-a-change), with `db/notifier` as the folder.
 
+The template has no tracing. To add it, copy what intake does, see [traces](../observability/tracing.md).
+
 Nothing in the new service reads the database yet. To connect, add `pg` and copy the `env` section of
 `workflows/deploy/values.yaml`, with `notifier` as the database. No database needed? Delete
 `db/notifier`, and `make deploy` skips that step.

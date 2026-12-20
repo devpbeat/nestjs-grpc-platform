@@ -24,6 +24,7 @@ Give it two minutes to fill the charts. Ctrl+C stops the traffic and the link.
 
 | Do this | Watch this |
 |---|---|
+| Open "Traces" at the top right and select a trace ID | One report, step by step, with the failed match and its retry |
 | Nothing, let it run | Every patient match fails once and is retried, yet "failed" workflows stay at zero |
 | `kubectl --context kind-paved-road -n dev scale deployment/referral-worker --replicas=0` | "Workers running" turns red. After a minute an alert fires. Intake still accepts reports |
 | The same with `--replicas=1` | The waiting reports finish. None was lost |
@@ -32,7 +33,8 @@ Give it two minutes to fill the charts. Ctrl+C stops the traffic and the link.
 
 - It works only while the command runs and your computer is awake. Each run gives a new address.
 - Visitors can look but not change anything. The script checks this before it opens the link.
-- Visitors can query all metrics, not only those on the dashboard. The metrics hold no report data.
+- Visitors can query all metrics and [traces](tracing.md), not only those on a dashboard. Neither holds
+  patient data, but traces show report IDs.
 - Only Grafana is reachable. Intake and Temporal stay private.
 - After `make analytics`, visitors can also send SQL to the pipeline database through Grafana. They can
   only read aggregates, but a heavy query can [disturb Postgres](analytics.md#what-a-visitor-can-do).
