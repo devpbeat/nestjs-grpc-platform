@@ -27,6 +27,7 @@ make intake       # build and deploy the gRPC service that receives reports
 make referral     # send one synthetic report through the pipeline
 make monitoring   # install Prometheus and Grafana
 make grafana      # open the live dashboard on http://localhost:3300
+make analytics    # add a dashboard with volume and time to navigation
 make promote      # open a pull request that releases the images CI published
 make demo         # send synthetic traffic and watch it on the dashboard
 make demo-retry   # break a step, delete the worker and watch it recover
@@ -64,6 +65,9 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 `make grafana` opens [one dashboard](docs/observability/dashboard.md) for the whole pipeline: reports
 received and finished, errors, retries and waiting time. Each alert says
 [what to do](docs/observability/alerts.md).
+
+`make analytics` adds a second one with [results](docs/observability/analytics.md): how many referrals
+arrive for each primary site, and how long until a navigator knows about them.
 
 ## Repository layout
 
@@ -144,7 +148,7 @@ received and finished, errors, retries and waiting time. Each alert says
 
 ### M8: Analytics (optional)
 
-- [ ] [#30](https://github.com/devpbeat/nestjs-grpc-platform/issues/30) Pipeline aggregates
+- [x] [#30](https://github.com/devpbeat/nestjs-grpc-platform/issues/30) Pipeline aggregates
 - [ ] [#31](https://github.com/devpbeat/nestjs-grpc-platform/issues/31) ADR: When an OLAP engine is worth it
 
 ### M9: Paved road

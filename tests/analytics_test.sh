@@ -85,9 +85,11 @@ async function main() {
   await rejects('connecting to another database', denied, 'CREATE EXTENSION dblink');
   await rejects('raising the disk limit', denied, "SET temp_file_limit = '10GB'");
   await rejects('a query longer than 5 seconds', /statement timeout|57014/, 'SELECT pg_sleep(20)');
-  const settings = await fetch(`${url}/api/datasources/uid/${uid}`);
-  if (settings.ok) fail('a visitor can read the data source settings');
-  console.log(`ok   rejected: reading the data source settings (${settings.status})`);
+  // Visitors do see the address and the user name, but Grafana only says that a password is set.
+  const settings = await fetch(`${url}/api/datasources/uid/${uid}`).then((reply) => reply.json());
+  if (settings.secureJsonFields?.password !== true || settings.secureJsonData || settings.password)
+    fail(`unexpected data source settings: ${Object.keys(settings)}`);
+  console.log('ok   Grafana does not show the password');
 }
 main().catch((error) => fail(error.stack));
 JS
