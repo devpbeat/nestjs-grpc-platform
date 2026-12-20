@@ -66,6 +66,9 @@ Run `make demo-retry` to see it yourself, or read [how retries work](docs/tempor
 received and finished, errors, retries and waiting time. Each alert says
 [what to do](docs/observability/alerts.md).
 
+For one report, a [trace](docs/observability/tracing.md) shows every step with its duration, from the gRPC
+call through the workflow to the last activity.
+
 `make analytics` adds a second one with [results](docs/observability/analytics.md): how many referrals
 arrive for each primary site, and how long until a navigator knows about them.
 
@@ -143,7 +146,7 @@ arrive for each primary site, and how long until a navigator knows about them.
 
 ### M7: Observability
 
-- [ ] [#28](https://github.com/devpbeat/nestjs-grpc-platform/issues/28) OpenTelemetry traces across the pipeline
+- [x] [#28](https://github.com/devpbeat/nestjs-grpc-platform/issues/28) OpenTelemetry traces across the pipeline
 - [x] [#29](https://github.com/devpbeat/nestjs-grpc-platform/issues/29) Prometheus and Grafana dashboards
 
 ### M8: Analytics (optional)
