@@ -24,8 +24,9 @@ rejects() {
 
 lint_with "ALTER TABLE referrals ADD COLUMN source text;" >/dev/null
 echo "ok   accepted: adding an optional column"
-rejects "dropping a column" "DS103" "ALTER TABLE referrals DROP COLUMN body_site;"
-rejects "dropping a table" "DS102" "DROP TABLE referrals;"
+rejects "dropping a column" "DS103" "ALTER TABLE referrals DROP COLUMN document_key;"
+# CASCADE, because Postgres itself refuses to drop a table that a view reads.
+rejects "dropping a table" "DS102" "DROP TABLE referrals CASCADE;"
 # Atlas sees a rename as dropping one column and adding another.
 rejects "renaming a column" "DS103" "ALTER TABLE referrals RENAME COLUMN patient_id TO person_id;"
 rejects "a required column without a default" "MF103" "ALTER TABLE referrals ADD COLUMN source text NOT NULL;"

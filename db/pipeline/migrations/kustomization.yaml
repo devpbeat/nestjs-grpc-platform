@@ -9,3 +9,5 @@ configMapGenerator:
       - 20261218100000_add_body_site.sql
       - 20261218110000_use_body_site.sql
       - 20261218120000_drop_primary_site.sql
+      - 20261219100000_add_navigation_times.sql
+      - 20261219110000_create_analytics_view.sql

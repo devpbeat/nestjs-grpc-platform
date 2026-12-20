@@ -33,7 +33,10 @@ Give it two minutes to fill the charts. Ctrl+C stops the traffic and the link.
 - It works only while the command runs and your computer is awake. Each run gives a new address.
 - Visitors can look but not change anything. The script checks this before it opens the link.
 - Visitors can query all metrics, not only those on the dashboard. The metrics hold no report data.
-- Only Grafana is reachable. Intake, Temporal and Postgres stay private.
+- Only Grafana is reachable. Intake and Temporal stay private.
+- After `make analytics`, visitors can also send SQL to the pipeline database through Grafana. They can
+  only read aggregates, but a heavy query can [disturb Postgres](analytics.md#what-a-visitor-can-do).
+  Remove that access before you share the link with people you do not know.
 - It uses a [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/),
   which is free, needs no account and is meant for tests. It has no uptime guarantee.
 
