@@ -57,6 +57,11 @@ patient matches [wait for a person](docs/temporal/human-review.md) to decide.
 
 Run `make demo-retry` to see it yourself, or read [how retries work](docs/temporal/retries.md).
 
+## Try a pull request before merging it
+
+`make preview PR=7` runs the services that a pull request changed next to dev. Calls with the header
+`x-preview-env: pr-7` reach them, every other call reaches dev. See [previews](docs/platform/previews.md).
+
 ## Is it healthy?
 
 `make demo` sends synthetic traffic and shows it live. To let someone else watch, see
@@ -142,7 +147,7 @@ arrive for each primary site, and how long until a navigator knows about them.
 
 ### M6: Previews
 
-- [ ] [#26](https://github.com/devpbeat/nestjs-grpc-platform/issues/26) Diverge per-PR previews
+- [x] [#26](https://github.com/devpbeat/nestjs-grpc-platform/issues/26) Diverge per-PR previews
 - [ ] [#27](https://github.com/devpbeat/nestjs-grpc-platform/issues/27) Per-preview database schema
 
 ### M7: Observability

@@ -17,7 +17,7 @@ export const TEMPORAL_CLIENT = Symbol('TEMPORAL_CLIENT');
 export type TemporalClient = Pick<Client, 'workflow' | 'withDeadline'>;
 
 // These names are shared with the worker, see workflows/src.
-const TASK_QUEUE = 'referrals';
+const DEFAULT_TASK_QUEUE = 'referrals';
 const WORKFLOW_TYPE = 'importReport';
 
 /** Without a limit, callers would wait over 20 seconds for an answer while Temporal is down. */
@@ -42,12 +42,16 @@ export class IntakeController implements IntakeServiceController {
     const report = this.check(request);
     const callerDeadline = Number(call?.getDeadline() ?? Infinity);
     const navigatorTeam = await this.router.teamFor(report.primarySite, callerDeadline);
-    const workflowId = `referral-${report.reportId}`;
+    const taskQueue = process.env.TEMPORAL_TASK_QUEUE ?? DEFAULT_TASK_QUEUE;
+    // IDs are unique per Temporal namespace. Without its own prefix, a preview would treat a report
+    // that the shared services already imported as a repeat.
+    const prefix = taskQueue === DEFAULT_TASK_QUEUE ? 'referral' : taskQueue;
+    const workflowId = `${prefix}-${report.reportId}`;
     try {
       await this.temporal.withDeadline(Date.now() + START_TIMEOUT_MS, () =>
         this.temporal.workflow.start(WORKFLOW_TYPE, {
           args: [{ ...report, navigatorTeam }],
-          taskQueue: TASK_QUEUE,
+          taskQueue,
           workflowId,
           // A finished report cannot run again. One that failed can be sent again.
           workflowIdReusePolicy: 'ALLOW_DUPLICATE_FAILED_ONLY',

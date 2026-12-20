@@ -1,0 +1,36 @@
+# Values for the Traefik chart. The version is pinned in scripts/install-diverge.sh.
+# Diverge only writes routes. Traefik is the program that follows them.
+image:
+  digest: sha256:941d9c397e4e3a22376d0c7d188c441375f42ff6314330a67ab9ea5a21c32968
+versionOverride: v3.8.2
+
+providers:
+  kubernetesGateway:
+    enabled: true
+    namespaces: [dev, diverge-system]
+  kubernetesIngress:
+    enabled: false
+  kubernetesCRD:
+    enabled: false
+ingressClass:
+  enabled: false
+# platform/diverge/gateway.yaml creates it.
+gateway:
+  enabled: false
+service:
+  spec:
+    type: ClusterIP
+ports:
+  websecure:
+    expose:
+      default: false
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 48Mi
+  limits:
+    memory: 128Mi

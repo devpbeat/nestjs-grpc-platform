@@ -1,0 +1,26 @@
+# The entry point for previews. Diverge looks for this exact name.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: diverge-gateway
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: grpc
+      protocol: HTTP
+      # The port inside the Traefik Pod. Its Service exposes it as port 80.
+      port: 8000
+---
+# The shared baseline: calls without a preview header. Diverge adds one route with a header match per
+# preview, and a route with a header match always wins over this one.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GRPCRoute
+metadata:
+  name: intake
+spec:
+  parentRefs:
+    - name: diverge-gateway
+  rules:
+    - backendRefs:
+        - name: intake
+          port: 50051

@@ -5,7 +5,6 @@ import { createActivities } from './activities';
 import { config } from './config';
 import { createReferralStore } from './referral-store';
 import { startTracing } from './tracing';
-import { TASK_QUEUE } from './types';
 import { tracingOptions } from './worker-tracing';
 
 /** In seconds. */
@@ -45,7 +44,7 @@ async function main(): Promise<void> {
     const worker = await Worker.create({
       connection,
       namespace: config.namespace,
-      taskQueue: TASK_QUEUE,
+      taskQueue: config.taskQueue,
       workflowsPath: require.resolve('./workflows'),
       activities: createActivities(createReferralStore(pool)),
       // On SIGTERM, stop taking tasks and give running activities this long to finish.
