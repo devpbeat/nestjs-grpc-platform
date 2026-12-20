@@ -29,7 +29,7 @@ async function record(workflowId: string, traced: boolean): Promise<History> {
     connection: env.nativeConnection,
     taskQueue: TASK_QUEUE,
     workflowsPath,
-    activities: createActivities({ save: async () => 'record-1' }),
+    activities: createActivities({ save: async () => 'record-1', markNotified: async () => {} }),
     ...(traced && tracingOptions(tracing)),
   });
   return worker.runUntil(async () => {
