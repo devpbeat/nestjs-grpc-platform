@@ -142,7 +142,7 @@ arrive for each primary site, and how long until a navigator knows about them.
 ### M5: GitOps
 
 - [x] [#23](https://github.com/devpbeat/nestjs-grpc-platform/issues/23) Shared Helm chart for all services
-- [ ] [#24](https://github.com/devpbeat/nestjs-grpc-platform/issues/24) Argo CD app-of-apps
+- [x] [#24](https://github.com/devpbeat/nestjs-grpc-platform/issues/24) Argo CD app-of-apps
 - [x] [#25](https://github.com/devpbeat/nestjs-grpc-platform/issues/25) CI pipeline: build, test, publish, bump
 
 ### M6: Previews
