@@ -59,6 +59,8 @@ spec:
     database: pipeline
     parameters: {search_path: $schema}
   dir: {configMapRef: {name: $name}}
+  # The history of dev is in a schema that this user cannot read.
+  revisionsSchema: $schema
 YAML
   if ! "${kubectl[@]}" wait --for=condition=Ready "atlasmigration/$preview" --timeout=90s >/dev/null 2>&1; then
     echo "The migrations of $preview failed, so its worker was not changed:" >&2
