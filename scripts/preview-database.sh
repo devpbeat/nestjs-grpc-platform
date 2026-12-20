@@ -31,6 +31,8 @@ YAML
 SELECT 'CREATE ROLE $schema LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$schema') \gexec
 ALTER ROLE $schema PASSWORD '$password';
 ALTER ROLE $schema IN DATABASE pipeline SET search_path = $schema;
+-- The Postgres operator closes a database to everyone except its owner.
+GRANT CONNECT ON DATABASE pipeline TO $schema;
 SELECT 'CREATE SCHEMA $schema AUTHORIZATION $schema'
   WHERE NOT EXISTS (SELECT FROM pg_namespace WHERE nspname = '$schema') \gexec
 SQL
@@ -69,5 +71,11 @@ YAML
 drop_schema() {
   # The last check before data is deleted. It does not trust the callers.
   [[ "$1" =~ ^preview_pr_[1-9][0-9]{0,8}$ ]] || { echo "Refused to drop '$1'" >&2; return 1; }
-  printf 'SET client_min_messages = warning;\nDROP SCHEMA IF EXISTS %s CASCADE;\nDROP ROLE IF EXISTS %s;\n' "$1" "$1" | sql
+  # Postgres keeps a user that still has a permission, so take that back first.
+  sql <<SQL
+SET client_min_messages = warning;
+DROP SCHEMA IF EXISTS $1 CASCADE;
+SELECT 'REVOKE ALL ON DATABASE pipeline FROM $1' WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = '$1') \gexec
+DROP ROLE IF EXISTS $1;
+SQL
 }
