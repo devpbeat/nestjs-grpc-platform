@@ -50,7 +50,7 @@ beforeAll(async () => {
   await app.listen();
 
   let attempts = 0;
-  const activities = createActivities({ save: async () => 'record-1' });
+  const activities = createActivities({ save: async () => 'record-1', markNotified: async () => {} });
   const worker = await Worker.create({
     connection: env.nativeConnection,
     taskQueue: 'referrals',
