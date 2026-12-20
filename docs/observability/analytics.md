@@ -41,7 +41,8 @@ make test-analytics   # check the numbers and what a visitor can do
 
 ## Why Postgres and Grafana
 
-Both already run, and the data is small. The measurements are below.
+Both already run, and the data is small. The measurements are below, and
+[ADR 0004](../adr/0004-when-an-olap-engine-is-worth-it.md) says when that would change.
 
 | Option | Extra memory | Source |
 |---|---|---|
