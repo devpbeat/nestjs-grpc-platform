@@ -13,6 +13,7 @@ ENVIRONMENT=dev source scripts/environment.sh
 
 CLI="ghcr.io/divergedev/diverge-cli:v0.39.0@sha256:103c9e12dd7e741d9cb26ee66c68e00e16a61112d69839d6a1a3aeec821c9851"
 LABEL=paved-road/preview
+source scripts/preview-database.sh
 
 # Every name comes from the pull request number, so nothing else can end up in a command.
 name_of() {
@@ -39,9 +40,15 @@ build() {
   (cd "$2" && "$script" "$1" "$3")
 }
 
-# Usage: apply_environment <preview> <service> <image> <protocol> <port> <header> <queue>
+# Usage: apply_environment <preview> <service> <image> <protocol> <port> <header> <queue> [database Secret]
 # One Environment per service: Diverge copies the Deployment of that service from dev.
 apply_environment() {
+  local database="" extra=""
+  if [ -n "${8:-}" ]; then
+    database="database: {connectionRef: $8}"
+    # The copied Deployment has the dev user here. The preview must not get its password.
+    extra=', {name: PGUSER, value: unused}, {name: PGPASSWORD, value: unused}'
+  fi
   "${kubectl[@]}" apply -f - >/dev/null <<YAML
 apiVersion: divergedev.com/v1alpha1
 kind: Environment
@@ -51,6 +58,7 @@ metadata:
 spec:
   source: {provider: github, project: $(repository), branch: $1}
   deploy: {mode: delta, namespace: same, changedServices: [$2]}
+  $database
   routing: {mode: header, headerKey: $6, headerValue: $1}
   serviceConfig:
     cloneBaseline: true
@@ -60,8 +68,7 @@ spec:
     protocol: $4
     port: $5
     parentRef: diverge-gateway
-    env:
-      - {name: TEMPORAL_TASK_QUEUE, value: $7}
+    env: [{name: TEMPORAL_TASK_QUEUE, value: $7}$extra]
 YAML
 }
 
@@ -99,8 +106,10 @@ create_from() {
   fi
 
   if [ -n "$worker_image" ]; then
+    create_database "$preview" "$folder"
     # Diverge always creates a route. The worker takes no calls, so nobody sends this header.
-    apply_environment "$preview" referral-worker "$worker_image" http 8080 x-preview-worker "$queue"
+    apply_environment "$preview" referral-worker "$worker_image" http 8080 x-preview-worker "$queue" \
+      "$preview-database"
     wait_for "$preview" referral-worker "$worker_image"
   fi
   # Last, because its route is what opens the preview.
@@ -129,7 +138,8 @@ create() {
 }
 
 list() {
-  "${kubectl[@]}" get environments.divergedev.com -l "$LABEL" \
+  # The Secret is created first and deleted last, so it also finds a preview that failed halfway.
+  "${kubectl[@]}" get environments.divergedev.com,secrets -l "$LABEL" \
     -o jsonpath="{range .items[*]}{.metadata.labels.paved-road/preview}{'\n'}{end}" | sort -u
 }
 
@@ -138,6 +148,9 @@ delete() {
   preview="$(name_of "$1")"
   # Waits until Diverge has removed the routes and the Pods.
   "${kubectl[@]}" delete environments.divergedev.com -l "$LABEL=$preview" --timeout=120s >/dev/null
+  "${kubectl[@]}" delete atlasmigration -l "$LABEL=$preview" --timeout=60s >/dev/null
+  drop_schema "$(schema_of "$preview")"
+  "${kubectl[@]}" delete secret,configmap -l "$LABEL=$preview" >/dev/null
   echo "Removed preview $preview"
 }
 

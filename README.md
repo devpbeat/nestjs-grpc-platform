@@ -148,7 +148,7 @@ arrive for each primary site, and how long until a navigator knows about them.
 ### M6: Previews
 
 - [x] [#26](https://github.com/devpbeat/nestjs-grpc-platform/issues/26) Diverge per-PR previews
-- [ ] [#27](https://github.com/devpbeat/nestjs-grpc-platform/issues/27) Per-preview database schema
+- [x] [#27](https://github.com/devpbeat/nestjs-grpc-platform/issues/27) Per-preview database schema
 
 ### M7: Observability
 

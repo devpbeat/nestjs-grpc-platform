@@ -29,15 +29,16 @@ and the gateway. `make previews` installs them again.
 |---|---|
 | [Diverge](https://github.com/divergedev/diverge) 0.39.0 | Finds the changed services from `.diverge.yaml`. Copies the dev Deployment of each one, with the new image. Creates the Service and the route. Removes them all when its `Environment` object is deleted |
 | Traefik | Receives the calls and follows the routes |
-| `scripts/preview.sh` | Builds the images, picks the task queue, creates one `Environment` per service, compares previews with open pull requests |
+| Atlas operator | Applies the migrations of the pull request to the schema of the preview |
+| `scripts/preview.sh` | Builds the images, picks the task queue, creates the database schema, creates one `Environment` per service, compares previews with open pull requests |
 
-The rest is shared: a preview uses the Postgres, Temporal, router and unchanged services of dev.
+The rest is shared: a preview uses the Postgres server, Temporal, router and unchanged services of dev.
 
-| The pull request changes | Runs in the preview | Task queue |
-|---|---|---|
-| Only intake | intake | `referrals`, so the dev worker does the work |
-| The worker | The worker, and an intake that sends work to it | `referrals-pr-7` |
-| Neither | Nothing | |
+| The pull request changes | Runs in the preview | Task queue | Schema |
+|---|---|---|---|
+| Only intake | intake | `referrals`, so the dev worker does the work | None: intake has no database |
+| The worker or the migrations | The worker, and an intake that sends work to it | `referrals-pr-7` | `preview_pr_7` |
+| Neither | Nothing | | |
 
 ## Why the worker needs its own queue
 
@@ -48,6 +49,41 @@ No header can prevent that.
 So `TEMPORAL_TASK_QUEUE` sets the queue of both intake and the worker. The default stays `referrals`.
 Workflow IDs also start with the name of the queue, because an ID is unique in the whole Temporal
 namespace. Otherwise the preview would answer "already submitted" for a report that dev knows.
+
+## The database of a preview
+
+Pull request 7 gets the schema `preview_pr_7` in the `pipeline` database of dev, and a user with the same name.
+
+1. `scripts/preview.sh` creates the user and the empty schema. The `search_path` of the user is that schema
+   only, so `CREATE TABLE referrals` in a migration and `INSERT INTO referrals` in the worker both land there.
+   This works because no migration names a schema. Keep it that way.
+2. The Atlas operator applies all migrations of the pull request, from the first one.
+3. Only when they succeed does the worker start. If one fails, the command prints the error.
+
+The user has no rights on the tables of dev, so a wrong migration cannot change them.
+
+Removing the preview drops the schema with its data, and the user. `drop_schema` refuses every name that
+does not look like `preview_pr_7`.
+
+A preview starts with empty tables. If you rewrite a migration that the preview already applied, Atlas
+rejects it. Run `make preview-delete PR=7` and create the preview again.
+
+### Schema, database or instance?
+
+| | Schema (used here) | Database | Instance |
+|---|---|---|---|
+| Extra memory | None | None | About 100 MB or more for each preview |
+| Ready in | Seconds | Seconds | A minute |
+| Keeps previews apart by | Permissions and `search_path` | Connection: a query cannot name another database | Everything, also CPU, disk and settings |
+| Breaks when | SQL names a schema, such as `public.referrals` | A migration changes something global, such as a role | Nothing is shared |
+| Extensions and Postgres version | Shared with dev | Own extensions, shared version | Own |
+| Choose it for | Many small previews of one app | SQL that names schemas, or tools that expect `public` | Testing a Postgres upgrade, settings or load |
+
+A schema is enough here: the migrations name no schema and a laptop has little memory. One risk
+remains with a schema or a database: a heavy query in a preview slows dev down.
+
+Diverge can also create schemas. It copies the tables of `public` into the new schema, so the first
+versioned migration would fail because its table exists. That is why the Atlas operator does it here.
 
 ## Removing previews
 

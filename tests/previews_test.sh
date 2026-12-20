@@ -47,3 +47,16 @@ if preview sync || [ -s "$CALLS" ]; then fail "sync acts on a broken answer"; fi
 rm "$PULLS"
 if preview sync || [ -s "$CALLS" ]; then fail "sync acts without an answer"; fi
 echo "ok   sync removes nothing when GitHub does not answer"
+
+# The guard in front of the only command that deletes data.
+LABEL=paved-road/preview
+ENVIRONMENT=dev source scripts/environment.sh
+source scripts/preview-database.sh
+sql() { cat >>"$CALLS"; }
+: >"$CALLS"
+for schema in "" public preview preview_pr_ preview_pr_0 'preview_pr_7; DROP SCHEMA public' 'preview_pr_7,public' "$(schema_of pr-x)"; do
+  if drop_schema "$schema" 2>"$work/output" || [ -s "$CALLS" ]; then fail "drop accepts '$schema'"; fi
+done
+drop_schema "$(schema_of pr-7)"
+grep -qx 'DROP SCHEMA IF EXISTS preview_pr_7 CASCADE;' "$CALLS" || fail "drop does not remove the schema of a preview"
+echo "ok   only the schema of a preview can be dropped"
