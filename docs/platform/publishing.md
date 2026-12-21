@@ -29,6 +29,9 @@ To go back to an older version, revert the release pull request. The old image i
 
 Publishing waits until all checks pass.
 
+The registry sometimes fails for a moment, for example with "unknown blob". So each push is tried up to
+three times, 5 and 10 seconds apart. Pushing the same tag again gives the same result.
+
 ## Where the versions live
 
 Each image is tagged with the commit it was built from:

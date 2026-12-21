@@ -26,6 +26,30 @@ publish_main() { git push --quiet --force origin main; }
 names() { ./scripts/images.sh changed "$@" | jq -r '[.[].name] | sort | join(" ")'; }
 commit start
 
+# A fake docker whose registry calls fail $FAILURES times, like a registry that has a bad moment.
+cat >"$work/bin/docker" <<'SH'
+#!/usr/bin/env bash
+case "$1 ${2:-} ${3:-}" in
+  "version "*) echo amd64 ;;
+  "buildx imagetools inspect") exit 1 ;;
+  "build "*) ;;
+  "push "* | "buildx imagetools create")
+    count=$(($(cat "$TRIES" 2>/dev/null || echo 0) + 1)); echo "$count" >"$TRIES"
+    [ "$count" -gt "$FAILURES" ] || { echo "unknown blob" >&2; exit 1; } ;;
+esac
+SH
+chmod +x "$work/bin/docker"
+registry_call() {
+  rm -f "$work/tries"
+  PATH="$work/bin:$PATH" TRIES="$work/tries" FAILURES="$1" IMAGE_RETRY_DELAY=0 ./scripts/images.sh "$2" router >/dev/null 2>&1
+}
+registry_call 2 push || fail "a push that fails twice was not retried"
+equals "$(cat "$work/tries")" 3 "a failed push is retried"
+registry_call 2 join || fail "joining that fails twice was not retried"
+equals "$(cat "$work/tries")" 3 "failed joining is retried"
+if registry_call 9 push; then fail "a push that always fails succeeded"; fi
+equals "$(cat "$work/tries")" 3 "a push gives up after three attempts"
+
 # Other services may be added later, so compare with the full list instead of fixed names.
 all="$(./scripts/images.sh list | cut -d' ' -f1 | sort | tr '\n' ' ' | sed 's/ $//')"
 [[ " $all " == *" intake "* && " $all " == *" referral-worker "* ]] || fail "services are missing: $all"
