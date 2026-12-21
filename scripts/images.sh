@@ -83,19 +83,32 @@ build() {
 # A published tag never changes, so running the workflow again skips what is already there.
 published() { docker buildx imagetools inspect "$1" >/dev/null 2>&1; }
 
+# Registries sometimes fail for a moment ("unknown blob", timeouts). Pushing the same tag again gives the
+# same result, so a failed call is repeated: three attempts, waiting 5 and then 10 seconds.
+retry() {
+  local attempt delay="${IMAGE_RETRY_DELAY:-5}"
+  for attempt in 1 2 3; do
+    "$@" && return
+    [ "$attempt" -lt 3 ] || break
+    echo "Attempt $attempt of 3 failed, trying again in $((delay * attempt)) seconds" >&2
+    sleep $((delay * attempt))
+  done
+  return 1
+}
+
 push() {
   local architecture image
   architecture="$(docker version --format '{{.Server.Arch}}')"
   image="$registry/$1:$commit-$architecture"
   if published "$image"; then echo "$image is already published"; return; fi
   build "$1" "$image"
-  docker push --quiet "$image"
+  retry docker push --quiet "$image"
 }
 
 join() {
   local image="$registry/$1:$commit"
   if published "$image"; then echo "$image is already published"; return; fi
-  docker buildx imagetools create --tag "$image" "${architectures[@]/#/$image-}"
+  retry docker buildx imagetools create --tag "$image" "${architectures[@]/#/$image-}"
 }
 
 tag() {
