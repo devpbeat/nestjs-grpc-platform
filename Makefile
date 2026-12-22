@@ -11,10 +11,13 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help quickstart up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring analytics grafana demo demo-public demo-retry demo-failures previews previews-uninstall preview preview-delete previews-sync previews-demo data contracts generate migrations migrate promote argocd argocd-ui argocd-remove pause resume test test-argocd test-argocd-remove test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-tracing test-analytics test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
+.PHONY: help all quickstart up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring analytics grafana demo demo-public demo-retry demo-failures previews previews-uninstall preview preview-delete previews-sync previews-demo data contracts generate migrations migrate promote argocd argocd-ui argocd-remove pause resume test test-argocd test-argocd-remove test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-tracing test-analytics test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
+
+all: require-docker require-kind require-kubectl require-helm require-grpcurl ## Install what is missing, open every UI and send traffic (Ctrl+C stops)
+	@./scripts/all.sh
 
 quickstart: require-docker require-kind require-kubectl require-helm ## Create the cluster, install everything and send one report
 	@./scripts/quickstart.sh
@@ -45,7 +48,7 @@ temporal: require-kubectl require-helm ## Install Temporal and its database
 
 temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:8233
 	@echo "Temporal Web UI: http://localhost:8233 (press Ctrl+C to stop)"
-	@$(KUBECTL) -n temporal port-forward service/temporal-web 8233:8080 >/dev/null
+	@./scripts/forward.sh temporal temporal-web 8233:8080
 
 monitoring: require-kubectl require-helm ## Install Prometheus, Grafana and Jaeger
 	@./scripts/deploy-monitoring.sh
@@ -55,7 +58,7 @@ analytics: require-kubectl require-node ## Let Grafana show volume and time to n
 
 grafana: require-kubectl ## Open the dashboard on http://localhost:3300
 	@echo "Grafana: http://localhost:3300 (press Ctrl+C to stop)"
-	@$(KUBECTL) -n monitoring port-forward service/monitoring-grafana 3300:80 >/dev/null
+	@./scripts/forward.sh monitoring monitoring-grafana 3300:80
 
 worker: require-docker require-kind require-kubectl require-helm ## Build and deploy the Temporal worker (run make postgres and temporal first)
 	@./scripts/migrate.sh
@@ -133,7 +136,7 @@ argocd: require-kubectl require-helm ## Install Argo CD and let it manage the cl
 
 argocd-ui: require-kubectl ## Open the Argo CD UI on http://localhost:8090
 	@echo "Argo CD: http://localhost:8090 (press Ctrl+C to stop)"
-	@$(KUBECTL) -n argocd port-forward service/argocd-server 8090:80 >/dev/null
+	@./scripts/forward.sh argocd argocd-server 8090:80
 
 argocd-remove: require-kubectl require-helm require-jq ## Remove Argo CD and keep everything it managed running
 	@./scripts/remove-argocd.sh
@@ -148,6 +151,7 @@ resume: require-kubectl ## Let Argo CD manage every application again
 
 test: require-node require-kubectl require-go require-helm require-jq ## Run repository checks and unit tests
 	@./tests/repo_test.sh
+	@./tests/forward_test.sh
 	@./tests/charts_test.sh
 	@./tests/images_test.sh
 	@./tests/previews_test.sh

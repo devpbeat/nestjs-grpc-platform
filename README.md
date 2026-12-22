@@ -15,10 +15,19 @@ You need Docker with at least 8 GB of memory, [kind](https://kind.sigs.k8s.io/),
 [Helm](https://helm.sh/) and Node.js 24 or newer.
 
 ```bash
-make quickstart   # create the cluster, install everything and send one report (about 5 minutes)
-make demo         # send traffic and watch it on http://localhost:3300
+make all          # install what is missing, open every UI and send traffic. Ctrl+C stops it
 make down         # delete the cluster
 ```
+
+`make all` runs `make quickstart` on the first run, which takes about 5 minutes. Then it opens:
+
+| UI | Address | Also on its own |
+|---|---|---|
+| Grafana: dashboards and traces | http://localhost:3300 | `make grafana`, or `make demo` with traffic |
+| Temporal: every workflow and its history | http://localhost:8233 | `make temporal-ui` |
+| Argo CD, if installed with `make argocd` | http://localhost:8090 | `make argocd-ui` |
+
+These commands reconnect when the cluster drops the connection, for example while a Pod is replaced.
 
 Each step also has its own command, such as `make postgres` or `make temporal`. `make help` lists all of
 them. The cluster uses about 4 GB of memory.
