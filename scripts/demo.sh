@@ -25,8 +25,7 @@ if nc -z 127.0.0.1 "$port" 2>/dev/null; then
   echo "Port $port is in use. Stop that program or set DEMO_GRAFANA_PORT." >&2
   exit 1
 fi
-kubectl --context "kind-${KIND_CLUSTER_NAME:-paved-road}" -n monitoring \
-  port-forward service/monitoring-grafana "$port:80" >/dev/null 2>"$work/grafana.log" &
+./scripts/forward.sh monitoring monitoring-grafana "$port:80" 2>"$work/grafana.log" &
 grafana=$!
 children+=("$grafana")
 for _ in $(seq 40); do
