@@ -12,6 +12,11 @@ trap 'kill "$forward" 2>/dev/null || true' EXIT
 curl -fsS --retry 30 --retry-delay 1 --retry-connrefused "http://127.0.0.1:$port/healthz" >/dev/null 2>&1
 echo "ok   the Web UI answers through a port-forward"
 
+# The UI opens this namespace first. Its own default, "default", does not exist here.
+opens="$(curl -fsS "http://127.0.0.1:$port/api/v1/settings" | jq -r .DefaultNamespace)"
+[ "$opens" = referrals-dev ] || { echo "FAIL the Web UI opens the namespace '$opens'" >&2; exit 1; }
+echo "ok   the Web UI opens referrals-dev"
+
 namespaces="$(curl -fsS "http://127.0.0.1:$port/api/v1/namespaces")"
 for name in referrals-dev referrals-preview; do
   [[ "$namespaces" == *"\"$name\""* ]] || { echo "FAIL Temporal namespace $name is missing" >&2; exit 1; }

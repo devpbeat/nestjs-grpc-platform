@@ -41,6 +41,10 @@ server:
         - name: referrals-preview
           retention: 3d
 web:
+  # The UI would open the namespace "default", which does not exist here. The workflows of dev are here.
+  additionalEnv:
+    - name: TEMPORAL_DEFAULT_NAMESPACE
+      value: referrals-dev
   resources:
     requests:
       cpu: 10m
