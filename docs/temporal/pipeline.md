@@ -28,7 +28,8 @@ make temporal-ui   # see it at http://localhost:8233, in the referrals-dev names
 records the moment for [the analytics dashboard](../observability/analytics.md). The other steps are stubs
 for now: they return predictable values without storing anything.
 
-See [retries](retries.md) for what happens when a step fails.
+See [retries](retries.md) for what happens when a step fails, and [versioning](versioning.md) before
+adding or moving a step.
 
 ## Where the code lives
 

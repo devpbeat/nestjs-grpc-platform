@@ -46,6 +46,9 @@ async function matchPatient(mapped: MappedReport): Promise<PatientMatch> {
   return { patientId: `patient-${digest}`, confidence, needsReview: confidence < threshold };
 }
 
+/** Asks the navigator team to confirm an uncertain match. */
+async function requestReview(_reportId: string, _team: string): Promise<void> {}
+
 /** Checks that the stored record matches what was sent. */
 async function reconcile(_recordId: string): Promise<void> {}
 
@@ -56,6 +59,7 @@ export function createActivities(store: ReferralStore) {
     map,
     validate,
     matchPatient,
+    requestReview,
     /** Writes the result and returns the ID of the stored record. */
     commit: (
       { reportId, primarySite, documentKey }: MappedReport,

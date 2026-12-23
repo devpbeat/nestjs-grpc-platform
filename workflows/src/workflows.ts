@@ -3,6 +3,7 @@ import {
   condition,
   defineQuery,
   defineSignal,
+  patched,
   proxyActivities,
   setHandler,
   workflowInfo,
@@ -36,12 +37,21 @@ const { matchPatient } = proxyActivities<Activities>({
 });
 
 /** A late notification is worth little: stop after a few attempts. */
-const { notifyNavigator } = proxyActivities<Activities>({
+const { notifyNavigator, requestReview } = proxyActivities<Activities>({
   startToCloseTimeout: '10 seconds',
   retry: { initialInterval: '5 seconds', backoffCoefficient: 2, maximumAttempts: 5 },
 });
 
 const REVIEW_TIMEOUT = '3 days';
+
+/**
+ * Patches mark code added while workflows of an older version may still be running. See
+ * docs/temporal/versioning.md for when each one can be removed.
+ */
+export const patches = {
+  /** Added in #80: ask the navigator team for the review instead of waiting for someone to notice. */
+  requestReview: 'request-review',
+} as const;
 
 /** Sent by a person to settle an uncertain match. */
 export const reviewSignal = defineSignal<[Review]>('review');
@@ -71,6 +81,11 @@ export async function importReport(report: Report): Promise<ImportResult> {
   if (match.needsReview) {
     progress.step = 'review';
     progress.review = 'waiting';
+    // A workflow that reached this point before the patch existed has a timer here in its history,
+    // not this activity. patched() is false while such a workflow replays, and true for all others.
+    if (patched(patches.requestReview)) {
+      await requestReview(reportId, report.navigatorTeam ?? 'general');
+    }
     const decided = await condition(() => progress.review !== 'waiting', REVIEW_TIMEOUT);
     if (!decided) {
       progress.review = 'expired';

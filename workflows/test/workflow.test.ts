@@ -188,6 +188,34 @@ test('imports an uncertain match after a person approves it', async () => {
   expect(finished).toEqual({ step: 'done', review: 'approved' });
 }, 60_000);
 
+test('asks the navigator team for a review only when the match is uncertain', async () => {
+  const teams: string[] = [];
+  const requestReview = async (_reportId: string, team: string) => {
+    teams.push(team);
+  };
+  await run({ ...report, reportId: 'R-12' }, [], { requestReview });
+  expect(teams).toEqual([]);
+
+  await run({ ...uncertain('R-13'), navigatorTeam: 'breast' }, [], { requestReview }, async (handle) => {
+    await waitForReview(handle);
+    expect(teams).toEqual(['breast']);
+    await handle.signal(reviewSignal, { decision: 'approve', reviewer: 'reviewer-1' });
+  });
+  expect(teams).toEqual(['breast']);
+}, 60_000);
+
+test('marks new workflows with the review patch, so the next version can tell them apart', async () => {
+  await run(uncertain('R-14'), [], {}, async (handle) => {
+    await waitForReview(handle);
+    const { events } = await handle.fetchHistory();
+    const markers = (events ?? []).filter((event) => event.markerRecordedEventAttributes);
+    expect(markers.map((event) => event.markerRecordedEventAttributes?.markerName)).toEqual([
+      'core_patch',
+    ]);
+    await handle.signal(reviewSignal, { decision: 'approve', reviewer: 'reviewer-1' });
+  });
+}, 60_000);
+
 test('stores nothing when a person rejects the match', async () => {
   const calls: string[] = [];
   const result = await run(uncertain('R-6'), calls, {}, async (handle) => {
@@ -196,7 +224,7 @@ test('stores nothing when a person rejects the match', async () => {
   });
 
   expect(result).toEqual({ status: 'rejected', reportId: 'R-6' });
-  expect(calls).toEqual(['upload', 'map', 'validate', 'matchPatient']);
+  expect(calls).toEqual(['upload', 'map', 'validate', 'matchPatient', 'requestReview']);
 }, 60_000);
 
 test('fails when nobody reviews the match within 3 days', async () => {
