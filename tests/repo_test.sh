@@ -18,7 +18,10 @@ check() {
 
 is_ignored() { git check-ignore -q --no-index "$1"; }
 is_not_ignored() { ! is_ignored "$1"; }
-help_lists() { make --no-print-directory help | grep -Eq "^ *$1 "; }
+# Saved once: `make help | grep -q` would stop reading at the first match, make would get SIGPIPE,
+# and pipefail would fail the check even though the target is listed.
+help_text="$(make --no-print-directory help)"
+help_lists() { grep -Eq "^ *$1 " <<<"$help_text"; }
 
 for dir in proto services workflows db platform/kind platform/charts \
   platform/argocd platform/diverge templates data docs/adr; do
