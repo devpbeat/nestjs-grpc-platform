@@ -11,7 +11,7 @@ export KIND_CLUSTER_NAME ENVIRONMENT SYNTHEA_POPULATION SYNTHEA_SEED
 # Every kubectl call names its context, so a target never touches another cluster.
 KUBECTL := kubectl --context kind-$(KIND_CLUSTER_NAME)
 
-.PHONY: help all quickstart up down postgres hello jobs temporal temporal-ui worker router intake deploy new-service referral review monitoring analytics grafana demo demo-public demo-retry demo-failures previews previews-uninstall preview preview-delete previews-sync previews-demo data contracts generate migrations migrate promote argocd argocd-ui argocd-remove pause resume test test-argocd test-argocd-remove test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-tracing test-analytics test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
+.PHONY: help all quickstart up down postgres hello jobs temporal temporal-ui encryption-key worker router intake deploy new-service referral review monitoring analytics grafana demo demo-public demo-retry demo-failures previews previews-uninstall preview preview-delete previews-sync previews-demo data contracts generate migrations migrate promote argocd argocd-ui argocd-remove pause resume test test-argocd test-argocd-remove test-cluster test-hello test-postgres test-jobs test-temporal test-monitoring test-tracing test-analytics test-worker test-encryption test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data require-%
 
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  %-15s %s\n", $$1, $$2 }' Makefile
@@ -60,7 +60,11 @@ grafana: require-kubectl ## Open the dashboard on http://localhost:3300
 	@echo "Grafana: http://localhost:3300 (press Ctrl+C to stop)"
 	@./scripts/forward.sh monitoring monitoring-grafana 3300:80
 
+encryption-key: require-kubectl ## Create the key that encrypts workflow payloads, if it does not exist
+	@./scripts/encryption-key.sh
+
 worker: require-docker require-kind require-kubectl require-helm ## Build and deploy the Temporal worker (run make postgres and temporal first)
+	@./scripts/encryption-key.sh
 	@./scripts/migrate.sh
 	@./scripts/deploy-service.sh referral-worker workflows
 
@@ -68,6 +72,7 @@ router: require-docker require-kind require-kubectl require-helm ## Build and de
 	@./scripts/deploy-service.sh router services/router-go
 
 intake: require-docker require-kind require-kubectl require-helm ## Build and deploy the gRPC intake service (run make temporal first)
+	@./scripts/encryption-key.sh
 	@./scripts/deploy-service.sh intake services/intake-nest
 
 # "$$name" comes from the environment, where make puts it. The shell never interprets its content.
@@ -190,6 +195,9 @@ test-tracing: require-kubectl require-grpcurl ## Follow one report through its t
 
 test-worker: require-kubectl ## Run a report through the deployed worker
 	@./tests/worker_test.sh
+
+test-encryption: require-kubectl ## Check that Temporal stores workflow payloads only encrypted
+	@./tests/encryption_test.sh
 
 test-review: require-kubectl ## Approve and reject uncertain matches on the cluster
 	@./tests/review_test.sh

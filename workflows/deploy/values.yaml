@@ -1,9 +1,14 @@
 image:
   repository: paved-road/referral-worker
 replicas: 1
-# The worker connects out to Temporal. Its port only serves the readiness probe.
+# The worker connects out to Temporal. Its port serves the readiness probe and the codec server, which
+# the Temporal CLI in the cluster calls to read encrypted payloads.
 service:
-  enabled: false
+  enabled: true
+  port: 8080
+# ENCRYPTION_KEY_ID and ENCRYPTION_KEY_<id>, created by `make encryption-key`. Without it the worker
+# does not start.
+secretName: payload-encryption
 metrics:
   enabled: true
 probes:

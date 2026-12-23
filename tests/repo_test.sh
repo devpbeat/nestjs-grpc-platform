@@ -45,8 +45,14 @@ for database in db/*; do
 done
 
 check "intake and the worker share tracing.ts" cmp services/intake-nest/src/tracing.ts workflows/src/tracing.ts
+# The copies differ only in how they import @temporalio/proto, and in the comment that names the other copy.
+same_codec() {
+  cmp <(grep -v -e proto -e '^//' services/intake-nest/src/encryption.ts) \
+    <(grep -v -e proto -e '^//' workflows/src/encryption.ts)
+}
+check "intake and the worker share the encryption codec" same_codec
 
-for target in help all quickstart up down postgres hello jobs temporal temporal-ui worker router intake referral review analytics deploy new-service demo-retry demo-failures previews previews-uninstall preview preview-delete previews-sync previews-demo data contracts generate migrations migrate promote argocd argocd-ui argocd-remove pause resume test test-argocd test-argocd-remove test-cluster test-hello test-postgres test-jobs test-temporal test-tracing test-analytics test-worker test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data; do
+for target in help all quickstart up down postgres hello jobs temporal temporal-ui encryption-key worker router intake referral review analytics deploy new-service demo-retry demo-failures previews previews-uninstall preview preview-delete previews-sync previews-demo data contracts generate migrations migrate promote argocd argocd-ui argocd-remove pause resume test test-argocd test-argocd-remove test-cluster test-hello test-postgres test-jobs test-temporal test-tracing test-analytics test-worker test-encryption test-review test-intake test-contracts test-migrations test-migrate test-scaffold test-data; do
   check "make help lists $target" help_lists "$target"
 done
 
