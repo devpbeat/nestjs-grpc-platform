@@ -58,9 +58,10 @@ async function main(): Promise<void> {
       ...(tracing && tracingOptions(tracing)),
     });
     // Readiness: healthy only while the worker is polling for tasks. The same port is the codec
-    // server, which the Temporal CLI uses to read payloads.
+    // server, which the Temporal CLI and the Web UI use to read payloads.
+    const codecOptions = { allowedOrigin: process.env.CODEC_ALLOWED_ORIGIN };
     const health = createServer(async (request, response) => {
-      if (await handleCodecRequest(codec, request, response)) return;
+      if (await handleCodecRequest(codec, request, response, codecOptions)) return;
       response.writeHead(worker.getState() === 'RUNNING' ? 200 : 503).end();
     }).listen(8080);
     try {

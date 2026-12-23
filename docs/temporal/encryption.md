@@ -25,11 +25,31 @@ intake ──ciphertext──▶ Temporal server ◀──ciphertext── worke
 | Worker | Yes | It reads inputs and writes results |
 | Temporal server and its Postgres | **No** | They only store and forward payloads |
 | Temporal CLI, `make referral`, test scripts | No, they ask the codec server | Only programs we run see plain data |
-| Temporal Web UI | No | It shows ciphertext for now |
+| Temporal Web UI | No, your browser asks the codec server | See [Reading payloads in the Web UI](#reading-payloads-in-the-web-ui) |
 
 The key is the Kubernetes Secret `payload-encryption`, created by `make encryption-key`. It never
 goes into Git, and it is lost with the cluster: payloads encrypted with it can then no longer be
 read. A real deployment keeps it in a secret manager.
+
+## Reading payloads in the Web UI
+
+`make temporal-ui` opens two port-forwards: the Web UI on http://localhost:8233 and the worker's codec
+server on http://localhost:8888. The UI's server never decrypts anything. It tells your **browser**
+where the codec server is, and the browser sends the encrypted payloads there itself:
+
+```
+Temporal server ──ciphertext──▶ Web UI in your browser ──POST /decode──▶ localhost:8888 (codec server)
+                                     ◀───────────── plain payloads ──────────────┘
+```
+
+So plain data exists only in the worker and in your browser. Without the second port-forward the UI
+shows "Payloads are encrypted. Run make temporal-ui to read them." instead of the data.
+
+The browser treats a call from one address (`localhost:8233`) to another (`localhost:8888`) as
+cross-origin. Before sending JSON, it asks the codec server for permission with an `OPTIONS`
+request, the **preflight**. The worker allows exactly one address, `CODEC_ALLOWED_ORIGIN` in
+`workflows/deploy/values.yaml`. A page from any other address gets 403, and so does a plain `POST`
+that skips the preflight. Tools like the Temporal CLI send no `Origin` header and are not affected.
 
 ## How it works
 
@@ -101,4 +121,6 @@ Removing a key too early makes those histories unreadable: the worker fails with
   mode that rejects them would close this.
 - The codec server answers anyone who can reach the worker's port inside the cluster. A real
   deployment would allow only the Temporal CLI and the Web UI, with a NetworkPolicy and a login.
-- The Web UI shows encrypted payloads. It can use the codec server too, which is the next step.
+- Anyone who can open the two port-forwards can read every payload. A real deployment would put
+  the Web UI behind a login and have the codec server check the user's token
+  (`TEMPORAL_CODEC_PASS_ACCESS_TOKEN`).

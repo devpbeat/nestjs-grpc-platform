@@ -17,6 +17,11 @@ opens="$(curl -fsS "http://127.0.0.1:$port/api/v1/settings" | jq -r .DefaultName
 [ "$opens" = referrals-dev ] || { echo "FAIL the Web UI opens the namespace '$opens'" >&2; exit 1; }
 echo "ok   the Web UI opens referrals-dev"
 
+# Payloads are encrypted. The browser decrypts them through the codec server that make temporal-ui opens.
+codec="$(curl -fsS "http://127.0.0.1:$port/api/v1/settings" | jq -r .Codec.Endpoint)"
+[ "$codec" = http://localhost:8888 ] || { echo "FAIL the Web UI's codec endpoint is '$codec'" >&2; exit 1; }
+echo "ok   the Web UI decrypts payloads through http://localhost:8888"
+
 namespaces="$(curl -fsS "http://127.0.0.1:$port/api/v1/namespaces")"
 for name in referrals-dev referrals-preview; do
   [[ "$namespaces" == *"\"$name\""* ]] || { echo "FAIL Temporal namespace $name is missing" >&2; exit 1; }

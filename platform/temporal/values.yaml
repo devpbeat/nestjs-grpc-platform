@@ -45,6 +45,12 @@ web:
   additionalEnv:
     - name: TEMPORAL_DEFAULT_NAMESPACE
       value: referrals-dev
+    # Payloads are encrypted. The browser, not this server, sends them to the worker's codec server to
+    # decrypt them, through the port-forward that make temporal-ui opens.
+    - name: TEMPORAL_CODEC_ENDPOINT
+      value: http://localhost:8888
+    - name: TEMPORAL_CODEC_DEFAULT_ERROR_MESSAGE
+      value: "Payloads are encrypted. Run make temporal-ui to read them."
   resources:
     requests:
       cpu: 10m

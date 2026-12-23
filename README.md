@@ -24,8 +24,11 @@ make down         # delete the cluster
 | UI | Address | Also on its own |
 |---|---|---|
 | Grafana: dashboards and traces | http://localhost:3300 | `make grafana`, or `make demo` with traffic |
-| Temporal: every workflow and its history | http://localhost:8233 | `make temporal-ui` |
+| Temporal: every workflow and its history, payloads decrypted | http://localhost:8233 | `make temporal-ui` |
 | Argo CD, if installed with `make argocd` | http://localhost:8090 | `make argocd-ui` |
+
+Workflow data is [encrypted](docs/temporal/encryption.md): both commands also open the codec server on
+http://localhost:8888, which the Temporal UI calls to decrypt it in your browser.
 
 These commands reconnect when the cluster drops the connection, for example while a Pod is replaced.
 
@@ -192,3 +195,4 @@ These guides explain one thing each, with commands to try:
 
 - [x] [#80](https://github.com/devpbeat/nestjs-grpc-platform/issues/80) Version workflow changes so running workflows survive a deploy
 - [x] [#81](https://github.com/devpbeat/nestjs-grpc-platform/issues/81) Encrypt workflow payloads so Temporal never stores report data
+- [x] [#83](https://github.com/devpbeat/nestjs-grpc-platform/issues/83) Let the Temporal Web UI decrypt payloads through the codec server

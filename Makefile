@@ -46,9 +46,8 @@ jobs: require-kubectl ## Run the one-off Job and install the nightly CronJob
 temporal: require-kubectl require-helm ## Install Temporal and its database
 	@./scripts/deploy-temporal.sh
 
-temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:8233 (namespace referrals-dev)
-	@echo "Temporal Web UI: http://localhost:8233 (press Ctrl+C to stop)"
-	@./scripts/forward.sh temporal temporal-web 8233:8080
+temporal-ui: require-kubectl ## Open the Temporal Web UI on http://localhost:8233, with decrypted payloads
+	@./scripts/temporal-ui.sh
 
 monitoring: require-kubectl require-helm ## Install Prometheus, Grafana and Jaeger
 	@./scripts/deploy-monitoring.sh
