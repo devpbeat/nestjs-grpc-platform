@@ -52,7 +52,8 @@ flowchart LR
 
 Failed steps are retried without losing progress, even if the worker is deleted halfway. Uncertain
 patient matches [wait for a person](docs/temporal/human-review.md) to decide. Run `make demo-retry` to
-see a recovery, or read [how retries work](docs/temporal/retries.md).
+see a recovery, or read [how retries work](docs/temporal/retries.md). New steps are
+[versioned](docs/temporal/versioning.md), so workflows that are already running survive a deploy.
 
 ## How a change reaches the cluster
 
@@ -185,3 +186,7 @@ These guides explain one thing each, with commands to try:
 
 - [x] [#32](https://github.com/devpbeat/nestjs-grpc-platform/issues/32) `make new-service` scaffolding
 - [x] [#33](https://github.com/devpbeat/nestjs-grpc-platform/issues/33) README: architecture, quickstart and demo
+
+### Beyond the roadmap
+
+- [x] [#80](https://github.com/devpbeat/nestjs-grpc-platform/issues/80) Version workflow changes so running workflows survive a deploy

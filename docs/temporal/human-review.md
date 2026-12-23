@@ -31,12 +31,16 @@ as a handled one.
 
 | Temporal feature | Used for |
 |---|---|
+| Activity `requestReview` | Asks the navigator team to decide. A stub for now |
 | Signal `review` | Sends the decision into the running workflow |
 | Query `progress` | Reads the current step and review state without changing anything |
 | `condition` with a timeout | Waits for the decision or for 3 days, whichever comes first |
 
 The 3 days are a timer on the Temporal server. If the worker restarts or is upgraded, the timer keeps
 running and the decision is not lost.
+
+Workflows that were already waiting when `requestReview` was added skip it: it is
+[versioned](versioning.md) with `patched()`.
 
 Only the first valid decision counts. Decisions that arrive before the review starts are ignored.
 

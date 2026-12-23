@@ -4,19 +4,32 @@ import { Worker } from '@temporalio/worker';
 import { test } from 'vitest';
 import { workflowTracingModules } from '../src/worker-tracing';
 
-// Recorded from a real run. If this fails, workflows that are already running would break on deploy:
-// version the change instead of replacing the recording.
-test.each([
+// Recorded from real runs with older versions of the workflow code. If one fails, workflows that are
+// already running would break on deploy: version the change with patched() instead of replacing the
+// recording. See docs/temporal/versioning.md.
+const histories = [
+  // A report that went through every step.
+  'import-report.json',
+  // Stopped while waiting up to three days for a person to review the match: the kind of workflow
+  // that is still running when the next version is deployed.
+  'import-report-waiting-for-review.json',
+];
+const interceptors = [
   ['without tracing', []],
   ['with tracing', workflowTracingModules],
-])('current workflow code can replay a recorded history %s', async (_name, workflowModules) => {
-  const file = path.join(__dirname, 'histories/import-report.json');
-  const history = JSON.parse(await readFile(file, 'utf8'));
-  await Worker.runReplayHistory(
-    {
-      workflowsPath: path.join(__dirname, '../src/workflows.ts'),
-      interceptors: { workflowModules },
-    },
-    history,
-  );
-}, 60_000);
+] as const;
+
+test.each(histories.flatMap((file) => interceptors.map(([name, modules]) => [file, name, modules])))(
+  'current workflow code can replay %s %s',
+  async (file, _name, workflowModules) => {
+    const history = JSON.parse(await readFile(path.join(__dirname, 'histories', file as string), 'utf8'));
+    await Worker.runReplayHistory(
+      {
+        workflowsPath: path.join(__dirname, '../src/workflows.ts'),
+        interceptors: { workflowModules: workflowModules as string[] },
+      },
+      history,
+    );
+  },
+  60_000,
+);
