@@ -1,0 +1,18 @@
+{
+  "_comment": "A test key, used nowhere else. Intake and the worker must both decrypt this payload.",
+  "key": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+  "keyId": "1",
+  "value": {
+    "reportId": "R-EXAMPLE",
+    "patient": {
+      "familyName": "Example"
+    }
+  },
+  "payload": {
+    "metadata": {
+      "encoding": "YmluYXJ5L2VuY3J5cHRlZA==",
+      "encryption-key-id": "MQ=="
+    },
+    "data": "3Bybv2KjFEMCOQxDVB+y3ZjVOsf9tzv92G5yGv0+4YiyW8kZR0S+R77t3NN0W2/a03u8RGgI4XBVig0KkVxe9+CovxaUj7XXSHnDIBNUhiB3BLaI/M6F57QRxrxJhFa6Za1cesZgZIWULbdfeFM1bIs="
+  }
+}

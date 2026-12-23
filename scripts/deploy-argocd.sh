@@ -19,6 +19,9 @@ if [ -n "$missing" ]; then
   exit 1
 fi
 
+# A key nobody else needs, so it can be created here instead of asking for it.
+./scripts/encryption-key.sh
+
 helm upgrade --install argocd argo-cd \
   --repo https://argoproj.github.io/argo-helm --version "$chart_version" \
   --kube-context "$context" --namespace argocd --create-namespace \

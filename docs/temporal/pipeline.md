@@ -38,6 +38,7 @@ adding or moving a step.
 | `workflows.ts` | Temporal's sandbox | Must be deterministic |
 | `activities.ts` | Plain Node.js | Can do anything, including network calls |
 | `worker.ts` | Plain Node.js | Connects to Temporal and runs both |
+| `encryption.ts`, `codec-server.ts` | Plain Node.js | [Encrypt every payload](encryption.md) before it reaches Temporal |
 
 ## Why workflow code must be deterministic
 

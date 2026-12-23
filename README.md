@@ -53,7 +53,8 @@ flowchart LR
 Failed steps are retried without losing progress, even if the worker is deleted halfway. Uncertain
 patient matches [wait for a person](docs/temporal/human-review.md) to decide. Run `make demo-retry` to
 see a recovery, or read [how retries work](docs/temporal/retries.md). New steps are
-[versioned](docs/temporal/versioning.md), so workflows that are already running survive a deploy.
+[versioned](docs/temporal/versioning.md), so workflows that are already running survive a deploy, and
+report data is [encrypted](docs/temporal/encryption.md) before it reaches Temporal.
 
 ## How a change reaches the cluster
 
@@ -190,3 +191,4 @@ These guides explain one thing each, with commands to try:
 ### Beyond the roadmap
 
 - [x] [#80](https://github.com/devpbeat/nestjs-grpc-platform/issues/80) Version workflow changes so running workflows survive a deploy
+- [x] [#81](https://github.com/devpbeat/nestjs-grpc-platform/issues/81) Encrypt workflow payloads so Temporal never stores report data

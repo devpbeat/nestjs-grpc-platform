@@ -16,6 +16,8 @@ config:
   OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger.monitoring:4318
   # Intake is where a trace starts, so it decides for the router and the worker too.
   OTEL_TRACES_SAMPLER: parentbased_always_on
+# The key that encrypts the report before it is sent to Temporal, created by `make encryption-key`.
+secretName: payload-encryption
 resources:
   requests:
     cpu: 50m

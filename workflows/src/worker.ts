@@ -2,7 +2,9 @@ import { createServer } from 'node:http';
 import { NativeConnection, Runtime, Worker } from '@temporalio/worker';
 import { Pool } from 'pg';
 import { createActivities } from './activities';
+import { handleCodecRequest } from './codec-server';
 import { config } from './config';
+import { EncryptionCodec } from './encryption';
 import { createReferralStore } from './referral-store';
 import { startTracing } from './tracing';
 import { tracingOptions } from './worker-tracing';
@@ -12,6 +14,8 @@ const LATENCY_BUCKETS = [0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5
 
 async function main(): Promise<void> {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+  // Without the key, refuse to start rather than send report data to Temporal in plain text.
+  const codec = EncryptionCodec.fromEnv();
   // The SDK measures workflows and activities itself. This must run before the first connection.
   Runtime.install({
     telemetryOptions: {
@@ -47,12 +51,16 @@ async function main(): Promise<void> {
       taskQueue: config.taskQueue,
       workflowsPath: require.resolve('./workflows'),
       activities: createActivities(createReferralStore(pool)),
+      // Codecs run outside the workflow sandbox, on every payload going to or coming from Temporal.
+      dataConverter: { payloadCodecs: [codec] },
       // On SIGTERM, stop taking tasks and give running activities this long to finish.
       shutdownGraceTime: '20 seconds',
       ...(tracing && tracingOptions(tracing)),
     });
-    // Readiness: healthy only while the worker is polling for tasks.
-    const health = createServer((_request, response) => {
+    // Readiness: healthy only while the worker is polling for tasks. The same port is the codec
+    // server, which the Temporal CLI uses to read payloads.
+    const health = createServer(async (request, response) => {
+      if (await handleCodecRequest(codec, request, response)) return;
       response.writeHead(worker.getState() === 'RUNNING' ? 200 : 503).end();
     }).listen(8080);
     try {

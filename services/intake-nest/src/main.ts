@@ -1,6 +1,7 @@
 import { Client, Connection } from '@temporalio/client';
 import { OpenTelemetryWorkflowClientInterceptor } from '@temporalio/interceptors-opentelemetry-v2';
 import { createIntakeApp } from './app.js';
+import { EncryptionCodec } from './encryption.js';
 import { serveMetrics } from './metrics.js';
 import { startTracing } from './tracing.js';
 
@@ -11,6 +12,9 @@ const connection = Connection.lazy({ address: process.env.TEMPORAL_ADDRESS ?? 'l
 const temporal = new Client({
   connection,
   namespace: process.env.TEMPORAL_NAMESPACE ?? 'default',
+  // The report becomes the workflow's input. Without the key, refuse to start rather than send it in
+  // plain text.
+  dataConverter: { payloadCodecs: [EncryptionCodec.fromEnv()] },
   interceptors: { workflow: tracing ? [new OpenTelemetryWorkflowClientInterceptor()] : [] },
 });
 

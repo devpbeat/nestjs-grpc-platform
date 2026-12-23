@@ -1,5 +1,6 @@
 import { Client, Connection } from '@temporalio/client';
 import { config } from './config';
+import { EncryptionCodec } from './encryption';
 import type { Report } from './types';
 import { workflowIdFor } from './workflow-id';
 import { importReport } from './workflows';
@@ -14,7 +15,11 @@ async function main(): Promise<void> {
   };
   const connection = await Connection.connect({ address: config.address });
   try {
-    const client = new Client({ connection, namespace: config.namespace });
+    const client = new Client({
+      connection,
+      namespace: config.namespace,
+      dataConverter: { payloadCodecs: [EncryptionCodec.fromEnv()] },
+    });
     const result = await client.workflow.execute(importReport, {
       args: [report],
       taskQueue: config.taskQueue,
