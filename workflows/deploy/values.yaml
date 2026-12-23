@@ -19,6 +19,8 @@ drainSeconds: 0
 config:
   TEMPORAL_ADDRESS: temporal-frontend.temporal:7233
   OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger.monitoring:4318
+  # The only web page that may call the codec server: the Temporal Web UI opened by make temporal-ui.
+  CODEC_ALLOWED_ORIGIN: http://localhost:8233
 env:
   - name: PGUSER
     valueFrom:

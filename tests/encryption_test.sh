@@ -45,3 +45,18 @@ temporal_raw workflow start --type importReport --task-queue referrals --workflo
   --input "$(input "$report-plain")" >/dev/null
 finished "$report-plain"
 echo "ok   a workflow started with plain payloads still finishes"
+
+# The Web UI decrypts in the browser, so the codec server must answer the UI's page and no other.
+port="${CODEC_TEST_PORT:-18088}"
+"${kubectl[@]}" port-forward service/referral-worker "$port:8080" >/dev/null &
+forward=$!
+trap 'kill "$forward" 2>/dev/null || true' EXIT
+curl -fsS --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null "http://127.0.0.1:$port/" 2>/dev/null
+preflight() {
+  curl -s -o /dev/null -w '%{http_code} %header{access-control-allow-origin}' -X OPTIONS \
+    -H "Origin: $1" -H 'Access-Control-Request-Method: POST' "http://127.0.0.1:$port/decode"
+}
+[ "$(preflight http://localhost:8233)" = "204 http://localhost:8233" ] ||
+  fail "the codec server refuses the Web UI: $(preflight http://localhost:8233)"
+[ "$(preflight https://example.com)" = "403 " ] || fail "the codec server answers another page"
+echo "ok   the codec server answers the Web UI's page, and refuses any other"

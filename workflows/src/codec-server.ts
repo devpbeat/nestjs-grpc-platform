@@ -6,6 +6,8 @@ import type { Payload, PayloadCodec } from '@temporalio/common';
 // reach it can read every payload, so it must never be exposed outside the cluster.
 
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
+/** Past this, a refused body is no longer read to the end: the connection is cut instead. */
+const MAX_DISCARDED_BYTES = 16 * 1024 * 1024;
 
 /** A payload as the Temporal CLI and Web UI send it: every value in base64. */
 interface JsonPayload {
@@ -29,25 +31,66 @@ const toJson = ({ metadata, data }: Payload): JsonPayload => ({
 
 class TooLarge extends Error {}
 
-async function readBody(request: IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request) {
-    size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw new TooLarge();
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks).toString();
+/**
+ * Reads the whole body. A body that is too large is still read to the end and thrown away, so the
+ * client can finish sending and then read the 413. Leaving a `for await` loop early would destroy
+ * the connection while the client is still writing, and it would never see the answer.
+ */
+function readBody(request: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    request.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size <= MAX_BODY_BYTES) chunks.push(chunk);
+      if (size > MAX_DISCARDED_BYTES) request.destroy();
+    });
+    request.on('end', () =>
+      size > MAX_BODY_BYTES ? reject(new TooLarge()) : resolve(Buffer.concat(chunks).toString()),
+    );
+    request.on('error', reject);
+  });
 }
 
-/** Answers POST /encode and POST /decode. Returns false for any other request. */
+export interface CodecServerOptions {
+  /** The one browser address allowed to call, such as the Web UI's. Without it, no browser can. */
+  allowedOrigin?: string;
+}
+
+/** Answers POST /encode and POST /decode, and the browser's preflight. Returns false for others. */
 export async function handleCodecRequest(
   codec: PayloadCodec,
   request: IncomingMessage,
   response: ServerResponse,
+  { allowedOrigin }: CodecServerOptions = {},
 ): Promise<boolean> {
-  const action = request.url === '/encode' ? 'encode' : request.url === '/decode' ? 'decode' : null;
-  if (!action || request.method !== 'POST') return false;
+  // The Web UI adds a query string, such as /decode?preserveStorageRefs=true.
+  const path = new URL(request.url ?? '/', 'http://codec').pathname;
+  const action = path === '/encode' ? 'encode' : path === '/decode' ? 'decode' : null;
+  if (!action || (request.method !== 'POST' && request.method !== 'OPTIONS')) return false;
+
+  // Browsers send the address of the page that makes the call. Tools like the Temporal CLI send none.
+  const { origin } = request.headers;
+  if (origin !== undefined && origin !== allowedOrigin) {
+    // Any page the user has open could otherwise post here. It could not read the answer, but the
+    // server would still do the work.
+    response.writeHead(403, { connection: 'close' }).end('Origin not allowed');
+    return true;
+  }
+  if (origin !== undefined) {
+    response.setHeader('access-control-allow-origin', origin);
+    response.setHeader('vary', 'origin');
+  }
+  if (request.method === 'OPTIONS') {
+    // The preflight: the browser asks before sending JSON to another address.
+    response.writeHead(204, {
+      'access-control-allow-methods': 'POST',
+      'access-control-allow-headers': 'content-type, x-namespace, authorization',
+      'access-control-max-age': '600',
+    });
+    response.end();
+    return true;
+  }
   try {
     // In JSON, protobuf leaves out an empty list: a query without arguments sends `{}`.
     const { payloads = [] } = JSON.parse(await readBody(request)) as { payloads?: JsonPayload[] };
@@ -56,8 +99,7 @@ export async function handleCodecRequest(
     response.end(JSON.stringify({ payloads: result.map(toJson) }));
   } catch (error) {
     if (error instanceof TooLarge) {
-      // The rest of the body is still arriving: close the connection, or the next request on it hangs.
-      response.writeHead(413, { connection: 'close' }).end('Body too large');
+      response.writeHead(413).end('Body too large');
     } else {
       // No details: they could tell a caller something about the key or the data.
       response.writeHead(400).end('Could not read the payloads');

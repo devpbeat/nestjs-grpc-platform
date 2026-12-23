@@ -29,7 +29,8 @@ done
 
 # Name, namespace, service, ports, path. Argo CD only when it is installed.
 uis=("Grafana monitoring monitoring-grafana 3300:80 /api/health"
-  "Temporal temporal temporal-web 8233:8080 /")
+  "Temporal temporal temporal-web 8233:8080 /"
+  "Codec $environment referral-worker 8888:8080 /")
 if "${cluster[@]}" get namespace argocd >/dev/null 2>&1; then
   uis+=("Argo-CD argocd argocd-server 8090:80 /healthz")
 fi
